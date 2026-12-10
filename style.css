@@ -2549,53 +2549,6 @@ body {
   stroke-width: 1.8;
 }
 
-.budget-coming-soon {
-  display: flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid rgb(136 90 244 / 20%);
-  border-radius: 0.875rem;
-  background: rgb(255 255 255 / 78%);
-  color: var(--deep-purple);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.budget-coming-soon[hidden] {
-  display: none;
-}
-
-.budget-coming-soon-close {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  flex: none;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 0.625rem;
-  background: transparent;
-  color: var(--deep-purple);
-  font: inherit;
-  font-size: 1.375rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.budget-coming-soon-close:hover,
-.budget-coming-soon-close:focus-visible {
-  background: rgb(136 90 244 / 12%);
-}
-
-.budget-coming-soon-close:focus-visible {
-  outline: 2px solid var(--electric-lilac);
-  outline-offset: 2px;
-}
-
 .use-first {
   margin-top: 2rem;
 }
@@ -4297,4 +4250,250 @@ body {
   .welcome .welcome-subtitle {
     font-size: 0.9375rem;
   }
+}
+
+.weekly-budget-predictor-screen {
+  display: grid;
+  width: 100%;
+  justify-items: stretch;
+  gap: 0.75rem;
+  margin-inline: auto;
+  padding: 1rem;
+  border: 1px solid rgb(64 33 122 / 9%);
+  border-radius: 1.25rem;
+  background: var(--pure-white);
+  box-shadow: 0 0.5rem 1.5rem rgb(64 33 122 / 8%);
+  color: var(--deep-purple);
+  text-align: left;
+}
+
+.weekly-budget-predictor-screen > .screen-back-button {
+  position: static;
+  justify-self: start;
+  margin-bottom: -0.25rem;
+}
+
+.weekly-budget-predictor-screen > h2 {
+  width: 100%;
+  font-size: clamp(1.375rem, 5vw, 1.75rem);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.weekly-budget-subtitle {
+  margin: -0.5rem 0 0.25rem !important;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.budget-predictor-panel {
+  display: grid;
+  min-width: 0;
+  gap: 0.625rem;
+  padding: 0.875rem;
+  border: 1px solid rgb(64 33 122 / 9%);
+  border-radius: 1rem;
+  background: var(--cloud-white);
+}
+
+.budget-predictor-panel > h3 {
+  margin: 0;
+  color: var(--deep-purple);
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.weekly-budget-label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--deep-purple);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.weekly-budget-label output {
+  flex: none;
+  color: var(--deep-purple);
+  font-size: 1.125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+#weekly-food-budget {
+  width: 100%;
+  min-height: 1.5rem;
+  margin: 0;
+  accent-color: var(--electric-lilac);
+  cursor: pointer;
+}
+
+#weekly-food-budget:focus-visible {
+  outline: 2px solid var(--electric-lilac);
+  outline-offset: 3px;
+}
+
+.weekly-budget-range-scale,
+.weekly-budget-progress-summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: rgb(64 33 122 / 76%);
+  font-size: 0.75rem;
+}
+
+.budget-predictor-panel .budget-control-help,
+.budget-predictor-panel .weekly-meal-summary {
+  margin: 0;
+  color: rgb(64 33 122 / 76%);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.weekly-meal-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.weekly-meal-step {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(136 90 244 / 24%);
+  border-radius: 50%;
+  background: var(--soft-lavender);
+  color: var(--deep-purple);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.weekly-meal-step:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--baby-blue);
+}
+
+.weekly-meal-step:focus-visible {
+  outline: 2px solid var(--electric-lilac);
+  outline-offset: 2px;
+}
+
+.weekly-meal-step:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.weekly-meal-count {
+  min-width: 5rem;
+  color: var(--deep-purple);
+  font-size: 1rem;
+  font-weight: 750;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-results-panel {
+  background: var(--soft-lavender);
+}
+
+.weekly-budget-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.625rem 0.75rem;
+  margin: 0;
+}
+
+.weekly-budget-results dt {
+  min-width: 0;
+  color: rgb(64 33 122 / 84%);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.weekly-budget-results dd {
+  margin: 0;
+  color: var(--deep-purple);
+  font-size: 0.9375rem;
+  font-weight: 750;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-results-panel.is-over-budget {
+  border-color: rgb(136 90 244 / 46%);
+}
+
+.budget-cost-assumption {
+  margin: 0 !important;
+  color: rgb(64 33 122 / 72%) !important;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.weekly-budget-status {
+  gap: 0.75rem;
+}
+
+.weekly-budget-progress-summary {
+  font-size: 0.8125rem;
+}
+
+#weekly-progress-value {
+  color: var(--deep-purple);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-budget-progress {
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(136 90 244 / 14%);
+}
+
+.weekly-budget-progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--electric-lilac);
+  transition: width 180ms ease;
+}
+
+.weekly-budget-status.is-over-budget .weekly-budget-progress-fill {
+  background: var(--deep-purple);
+}
+
+.budget-predictor-panel .weekly-budget-status-message {
+  margin: 0;
+  color: var(--deep-purple);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.weekly-budget-disclaimer {
+  margin: 0 !important;
+  color: rgb(64 33 122 / 78%) !important;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
 }

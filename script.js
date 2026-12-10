@@ -59,6 +59,7 @@ const userGuideCopyByScreen = {
   "Find Recipes": "Explore personalized recipes using your fridge ingredients, dietary preferences, disliked ingredients, and additional ingredient budget.",
   "Saved Recipes": "View recipes you've bookmarked and open them whenever you need them.",
   "Smart Student Planner": "Add your classes and activities using the time picker. FridgeSOS uses your schedule to suggest suitable cooking times.",
+  "Weekly Budget Predictor": "Choose your weekly food budget and the number of meals you plan to cook. FridgeSOS displays an illustrative spending estimate to help you plan your week.",
   Profile: "Set your dietary preferences, food allergies, disliked ingredients, and cooking preferences to personalize recipe suggestions.",
   "Recipe Details": "View a recipe's ingredients and instructions, and save it for later.",
   "Edit Profile": "Update the name and profile details shown in your FridgeSOS account.",
@@ -120,6 +121,8 @@ let dietaryPreference = null;
 let preferredCookingTime = null;
 let cookingSkillLevel = null;
 let recipeBudget = 5;
+let weeklyFoodBudget = 25;
+let weeklyMeals = 7;
 let recipeServings = 2;
 let recipePresetServings = 2;
 let recipeCustomServingsEnabled = false;
@@ -2461,6 +2464,232 @@ function validateStudentClass(day, start, end, course, activityType = "class") {
   };
 }
 
+// This fixed example rate is for the mockup only; it is not live pricing or a forecast.
+const ESTIMATED_GROCERY_COST_PER_MEAL = 3;
+
+function calculateWeeklyBudgetEstimate(budget, meals) {
+  const estimatedCost = meals * ESTIMATED_GROCERY_COST_PER_MEAL;
+  const amountOverBudget = Math.max(0, estimatedCost - budget);
+
+  return {
+    estimatedCost,
+    amountOverBudget,
+    moneyLeft: Math.max(0, budget - estimatedCost),
+    progressPercent: Math.min(100, (estimatedCost / budget) * 100),
+    withinBudget: amountOverBudget === 0,
+  };
+}
+
+function createWeeklyBudgetPredictorScreen() {
+  const screen = document.createElement("section");
+  const heading = document.createElement("h2");
+  const subtitle = document.createElement("p");
+  const budgetPanel = document.createElement("section");
+  const budgetHeading = document.createElement("h3");
+  const budgetLabel = document.createElement("label");
+  const budgetLabelText = document.createElement("span");
+  const budgetValue = document.createElement("output");
+  const budgetRange = document.createElement("input");
+  const budgetRangeScale = document.createElement("div");
+  const minimumBudget = document.createElement("span");
+  const maximumBudget = document.createElement("span");
+  const budgetHelp = document.createElement("p");
+  const mealsPanel = document.createElement("section");
+  const mealsHeading = document.createElement("h3");
+  const mealSummary = document.createElement("p");
+  const mealStepper = document.createElement("div");
+  const decreaseMeals = document.createElement("button");
+  const mealCount = document.createElement("output");
+  const increaseMeals = document.createElement("button");
+  const resultsPanel = document.createElement("section");
+  const resultsHeading = document.createElement("h3");
+  const resultsList = document.createElement("dl");
+  const budgetResult = document.createElement("dd");
+  const groceryCostResult = document.createElement("dd");
+  let remainingLabel;
+  const remainingResult = document.createElement("dd");
+  const costAssumption = document.createElement("p");
+  const statusPanel = document.createElement("section");
+  const statusHeading = document.createElement("h3");
+  const progressSummary = document.createElement("div");
+  const progressTitle = document.createElement("span");
+  const progressValue = document.createElement("span");
+  const progressBar = document.createElement("div");
+  const progressFill = document.createElement("span");
+  const statusMessage = document.createElement("p");
+  const disclaimer = document.createElement("p");
+
+  screen.className = "weekly-budget-predictor-screen";
+  screen.setAttribute("aria-labelledby", "weekly-budget-title");
+  heading.id = "weekly-budget-title";
+  heading.textContent = "Weekly Budget Predictor";
+  subtitle.className = "weekly-budget-subtitle";
+  subtitle.textContent = "Plan your meals. Estimate your weekly spending.";
+
+  budgetPanel.className = "budget-predictor-panel";
+  budgetPanel.setAttribute("aria-labelledby", "weekly-budget-heading");
+  budgetHeading.id = "weekly-budget-heading";
+  budgetHeading.textContent = "Weekly Food Budget";
+  budgetLabel.className = "weekly-budget-label";
+  budgetLabel.htmlFor = "weekly-food-budget";
+  budgetLabelText.textContent = "Your weekly food budget";
+  budgetValue.id = "weekly-budget-value";
+  budgetRange.id = "weekly-food-budget";
+  budgetRange.type = "range";
+  budgetRange.min = "10";
+  budgetRange.max = "100";
+  budgetRange.step = "5";
+  budgetRange.value = String(weeklyFoodBudget);
+  budgetRange.setAttribute("aria-describedby", "weekly-budget-help");
+  budgetRangeScale.className = "weekly-budget-range-scale";
+  minimumBudget.textContent = "€10";
+  maximumBudget.textContent = "€100";
+  budgetHelp.id = "weekly-budget-help";
+  budgetHelp.className = "budget-control-help";
+  budgetHelp.textContent = "Choose an amount from €10 to €100.";
+  budgetLabel.append(budgetLabelText, budgetValue);
+  budgetRangeScale.append(minimumBudget, maximumBudget);
+  budgetPanel.append(
+    budgetHeading,
+    budgetLabel,
+    budgetRange,
+    budgetRangeScale,
+    budgetHelp,
+  );
+
+  mealsPanel.className = "budget-predictor-panel";
+  mealsPanel.setAttribute("aria-labelledby", "weekly-meals-heading");
+  mealsHeading.id = "weekly-meals-heading";
+  mealsHeading.textContent = "Weekly Meal Plan";
+  mealSummary.className = "weekly-meal-summary";
+  mealSummary.textContent = "Meals planned this week";
+  mealStepper.className = "weekly-meal-stepper";
+  decreaseMeals.className = "weekly-meal-step";
+  decreaseMeals.type = "button";
+  decreaseMeals.setAttribute("aria-label", "Decrease planned meals");
+  decreaseMeals.textContent = "−";
+  mealCount.id = "weekly-meal-count";
+  mealCount.className = "weekly-meal-count";
+  mealCount.setAttribute("aria-live", "polite");
+  increaseMeals.className = "weekly-meal-step";
+  increaseMeals.type = "button";
+  increaseMeals.setAttribute("aria-label", "Increase planned meals");
+  increaseMeals.textContent = "+";
+  mealStepper.append(decreaseMeals, mealCount, increaseMeals);
+  mealsPanel.append(mealsHeading, mealSummary, mealStepper);
+
+  resultsPanel.className = "budget-predictor-panel budget-results-panel";
+  resultsPanel.setAttribute("aria-labelledby", "weekly-results-heading");
+  resultsHeading.id = "weekly-results-heading";
+  resultsHeading.textContent = "Estimated Spending";
+  resultsList.className = "weekly-budget-results";
+
+  const appendResult = (labelText, resultElement, resultId) => {
+    const label = document.createElement("dt");
+    label.textContent = labelText;
+    resultElement.id = resultId;
+    resultsList.append(label, resultElement);
+    return label;
+  };
+
+  appendResult("Weekly Budget", budgetResult, "weekly-budget-result");
+  appendResult("Estimated Grocery Cost", groceryCostResult, "weekly-cost-result");
+  remainingLabel = appendResult(
+    "Estimated Money Left",
+    remainingResult,
+    "weekly-remaining-result",
+  );
+  remainingLabel.id = "weekly-remaining-label";
+  costAssumption.className = "budget-cost-assumption";
+  costAssumption.textContent =
+    "Estimated using a fixed example grocery cost of €3 per meal.";
+  resultsPanel.append(resultsHeading, resultsList, costAssumption);
+
+  statusPanel.className = "budget-predictor-panel weekly-budget-status";
+  statusPanel.setAttribute("aria-labelledby", "weekly-status-heading");
+  statusHeading.id = "weekly-status-heading";
+  statusHeading.textContent = "Budget Status";
+  progressSummary.className = "weekly-budget-progress-summary";
+  progressTitle.textContent = "Estimated grocery spending";
+  progressValue.id = "weekly-progress-value";
+  progressBar.className = "weekly-budget-progress";
+  progressBar.setAttribute("role", "progressbar");
+  progressBar.setAttribute("aria-label", "Estimated spending relative to weekly budget");
+  progressBar.setAttribute("aria-valuemin", "0");
+  progressBar.setAttribute("aria-valuemax", "100");
+  progressFill.className = "weekly-budget-progress-fill";
+  progressFill.id = "weekly-budget-progress-fill";
+  progressBar.append(progressFill);
+  statusMessage.className = "weekly-budget-status-message";
+  statusMessage.id = "weekly-budget-status-message";
+  statusMessage.setAttribute("aria-live", "polite");
+  progressSummary.append(progressTitle, progressValue);
+  statusPanel.append(statusHeading, progressSummary, progressBar, statusMessage);
+
+  disclaimer.className = "weekly-budget-disclaimer";
+  disclaimer.textContent =
+    "Illustrative estimate — not actual spending or a trained prediction.";
+  screen.append(
+    createProfileBackButton(),
+    heading,
+    subtitle,
+    budgetPanel,
+    mealsPanel,
+    resultsPanel,
+    statusPanel,
+    disclaimer,
+  );
+
+  const updateEstimate = () => {
+    const estimate = calculateWeeklyBudgetEstimate(weeklyFoodBudget, weeklyMeals);
+    const amount = (value) => `€${value}`;
+
+    budgetValue.textContent = amount(weeklyFoodBudget);
+    mealCount.textContent = `${weeklyMeals} ${weeklyMeals === 1 ? "meal" : "meals"}`;
+    decreaseMeals.disabled = weeklyMeals <= 1;
+    increaseMeals.disabled = weeklyMeals >= 21;
+    budgetResult.textContent = amount(weeklyFoodBudget);
+    groceryCostResult.textContent = amount(estimate.estimatedCost);
+    remainingLabel.textContent = estimate.withinBudget
+      ? "Estimated Money Left"
+      : "Amount Over Budget";
+    remainingResult.textContent = amount(
+      estimate.withinBudget ? estimate.moneyLeft : estimate.amountOverBudget,
+    );
+    resultsPanel.classList.toggle("is-over-budget", !estimate.withinBudget);
+    progressValue.textContent =
+      `${amount(estimate.estimatedCost)} of ${amount(weeklyFoodBudget)}`;
+    progressBar.setAttribute(
+      "aria-valuenow",
+      String(Math.round(estimate.progressPercent)),
+    );
+    progressBar.setAttribute(
+      "aria-valuetext",
+      `${amount(estimate.estimatedCost)} estimated spending from ${amount(weeklyFoodBudget)} budget`,
+    );
+    progressFill.style.width = `${estimate.progressPercent}%`;
+    statusPanel.classList.toggle("is-over-budget", !estimate.withinBudget);
+    statusMessage.textContent = estimate.withinBudget
+      ? "Great! Your estimated meal costs fit your weekly budget."
+      : "Your estimated meal costs exceed your budget. Try adjusting your meal plan.";
+  };
+
+  budgetRange.addEventListener("input", () => {
+    weeklyFoodBudget = Number(budgetRange.value);
+    updateEstimate();
+  });
+  decreaseMeals.addEventListener("click", () => {
+    weeklyMeals = Math.max(1, weeklyMeals - 1);
+    updateEstimate();
+  });
+  increaseMeals.addEventListener("click", () => {
+    weeklyMeals = Math.min(21, weeklyMeals + 1);
+    updateEstimate();
+  });
+  updateEstimate();
+  return screen;
+}
+
 function renderScreen(screenName) {
   if (screenName !== "Smart Student Planner") {
     editingActivityId = null;
@@ -2527,6 +2756,17 @@ function renderScreen(screenName) {
     );
     screenContent.classList.add("is-planner-screen");
     screenContent.replaceChildren(createStudentPlannerScreen());
+    return;
+  }
+
+  if (screenName === "Weekly Budget Predictor") {
+    screenContent.classList.remove(
+      "is-fridge-screen",
+      "is-profile-screen",
+      "is-dietary-screen",
+      "is-planner-screen",
+    );
+    screenContent.replaceChildren(createWeeklyBudgetPredictorScreen());
     return;
   }
 
@@ -2712,28 +2952,6 @@ screenContent.addEventListener("click", (event) => {
   const userGuideButton = event.target.closest("[data-user-guide]");
   if (userGuideButton) {
     openUserGuide(userGuideButton.dataset.userGuide);
-    return;
-  }
-
-  const budgetNoticeClose = event.target.closest("[data-budget-notice-close]");
-
-  if (budgetNoticeClose) {
-    const budgetCard = budgetNoticeClose.closest(".budget-shortcut");
-    const notice = budgetCard.querySelector(".budget-coming-soon");
-    const openButton = budgetCard.querySelector("[data-budget-notice-open]");
-    notice.hidden = true;
-    openButton.setAttribute("aria-expanded", "false");
-    openButton.focus();
-    return;
-  }
-
-  const budgetNoticeOpen = event.target.closest("[data-budget-notice-open]");
-
-  if (budgetNoticeOpen) {
-    const budgetCard = budgetNoticeOpen.closest(".budget-shortcut");
-    const notice = budgetCard.querySelector(".budget-coming-soon");
-    notice.hidden = false;
-    budgetNoticeOpen.setAttribute("aria-expanded", "true");
     return;
   }
 
