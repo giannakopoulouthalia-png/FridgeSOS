@@ -2,14 +2,30 @@ const menuToggle = document.querySelector(".menu-toggle");
 const navigation = document.querySelector("#site-navigation");
 const navigationOverlay = document.querySelector(".navigation-overlay");
 const navigationClose = document.querySelector(".navigation-close");
+const navigationHeader = navigation.querySelector(".navigation-header");
+const navigationLinks = navigation.querySelector("nav");
+const menuHelpToggle = document.querySelector(".menu-help-toggle");
+const menuHelpBackdrop = document.querySelector(".menu-help-backdrop");
+const menuHelpPanel = document.querySelector(".menu-help-panel");
+const menuHelpClose = document.querySelector(".menu-help-close");
 const screenContent = document.querySelector("#screen-content");
 const phoneScreen = document.querySelector(".phone-screen");
 const splashScreen = document.querySelector("#splash-screen");
 const siteHeader = document.querySelector(".site-header");
+const homeButton = document.querySelector(".brand-home-button");
 const addFoodDialog = document.querySelector("#add-food-dialog");
 const addFoodForm = document.querySelector("#add-food-form");
+const addFoodGuideToggle = document.querySelector(".add-food-guide-toggle");
+const addFoodGuidePanel = document.querySelector(".add-food-guide-panel");
+const addFoodGuideClose = document.querySelector(".add-food-guide-close");
+const userGuideDialog = document.querySelector("#user-guide-dialog");
+const userGuideTitle = document.querySelector("#user-guide-title");
+const userGuideCopy = document.querySelector("#user-guide-copy");
+const userGuideClose = document.querySelector(".user-guide-close");
 const foodNameInput = document.querySelector("#food-name");
 const expirationDateInput = document.querySelector("#expiration-date");
+const knowExpirationDateInput = document.querySelector("#know-expiration-date");
+const expirationDatePanel = document.querySelector("#expiration-date-panel");
 const foodCategoryInput = document.querySelector("#food-category");
 const addFoodTitle = document.querySelector("#add-food-title");
 const addFoodSubmit = addFoodForm.querySelector('[type="submit"]');
@@ -35,6 +51,23 @@ const weekdays = [
   "Saturday",
   "Sunday",
 ];
+const userGuideCopyByScreen = {
+  Home: "See your fridge overview, expiration reminders, and quick access to the app's main features.",
+  "My Fridge": "Add, edit, or remove foods from your fridge. Expiration dates are optional, and foods nearing expiration are highlighted.",
+  "Add Food": "Enter a food name, choose its category and quantity, and optionally add an expiration date.",
+  "Fridge Emergency": "Find foods that are expiring soon and discover recipes that can help you use them.",
+  "Find Recipes": "Explore personalized recipes using your fridge ingredients, dietary preferences, disliked ingredients, and additional ingredient budget.",
+  "Saved Recipes": "View recipes you've bookmarked and open them whenever you need them.",
+  "Smart Student Planner": "Add your classes and activities using the time picker. FridgeSOS uses your schedule to suggest suitable cooking times.",
+  Profile: "Set your dietary preferences, food allergies, disliked ingredients, and cooking preferences to personalize recipe suggestions.",
+  "Recipe Details": "View a recipe's ingredients and instructions, and save it for later.",
+  "Edit Profile": "Update the name and profile details shown in your FridgeSOS account.",
+  "Dietary Preferences": "Choose your dietary preference to guide which recipes FridgeSOS recommends.",
+  "Preferred Cooking Time": "Choose when you prefer to cook so suggestions can better fit your routine.",
+  "Food Allergies": "Select or add food allergies to keep them out of recipe suggestions.",
+  "Disliked Ingredients": "Select or add ingredients you prefer to avoid in recipe suggestions.",
+  "Cooking Skill Level": "Choose your cooking skill level to tailor recipe suggestions to your experience.",
+};
 const cookingAvailabilitySettings = {
   earliest: "07:00",
   latest: "22:00",
@@ -80,9 +113,9 @@ const ingredients = [
 let nextIngredientId = 1;
 let editingIngredientId = null;
 let deletingIngredientId = null;
-const studentClasses = [];
-let nextClassId = 1;
-let editingClassId = null;
+const studentActivities = [];
+let nextActivityId = 1;
+let editingActivityId = null;
 let dietaryPreference = null;
 let preferredCookingTime = null;
 let cookingSkillLevel = null;
@@ -95,6 +128,9 @@ const savedRecipes = new Set();
 let foodAllergies = [];
 let customFoodAllergies = [];
 let draftCustomFoodAllergies = [];
+let dislikedIngredients = [];
+let customDislikedIngredients = [];
+let draftCustomDislikedIngredients = [];
 const dialogInvokerElements = new WeakMap();
 const dialogInertStates = new WeakMap();
 const splashInertStates = Array.from(phoneScreen.children)
@@ -152,6 +188,10 @@ function closePhoneDialog(dialog) {
     return;
   }
 
+  if (dialog === addFoodDialog && addFoodGuidePanel.classList.contains("is-open")) {
+    setAddFoodGuideOpen(false, false);
+  }
+
   dialog.close();
   restorePhoneDialog(dialog);
   if (dialog === addFoodDialog) {
@@ -170,19 +210,45 @@ function configurePhoneDialog(dialog) {
 
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
+    if (dialog === addFoodDialog && addFoodGuidePanel.classList.contains("is-open")) {
+      setAddFoodGuideOpen(false);
+      return;
+    }
     closePhoneDialog(dialog);
   });
 
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) {
+      if (
+        dialog === addFoodDialog &&
+        addFoodGuidePanel.classList.contains("is-open")
+      ) {
+        setAddFoodGuideOpen(false);
+        return;
+      }
       closePhoneDialog(dialog);
     }
   });
 
   dialog.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      if (
+        dialog === addFoodDialog &&
+        addFoodGuidePanel.classList.contains("is-open") &&
+        !window.matchMedia("(min-width: 641px)").matches
+      ) {
+        return;
+      }
+
       event.preventDefault();
-      closePhoneDialog(dialog);
+      if (
+        dialog === addFoodDialog &&
+        addFoodGuidePanel.classList.contains("is-open")
+      ) {
+        setAddFoodGuideOpen(false);
+      } else {
+        closePhoneDialog(dialog);
+      }
       return;
     }
 
@@ -194,7 +260,9 @@ function configurePhoneDialog(dialog) {
       dialog.querySelectorAll(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       ),
-    ).filter((element) => element.getClientRects().length > 0);
+    ).filter((element) =>
+      element.getClientRects().length > 0 && !element.closest("[inert]"),
+    );
     const firstElement = focusableElements[0];
     const lastElement = focusableElements[focusableElements.length - 1];
 
@@ -212,6 +280,92 @@ function configurePhoneDialog(dialog) {
 
 configurePhoneDialog(addFoodDialog);
 configurePhoneDialog(deleteConfirmationDialog);
+configurePhoneDialog(userGuideDialog);
+
+function setAddFoodGuideOpen(isOpen, restoreFocus = true) {
+  addFoodForm.hidden = isOpen;
+  addFoodForm.inert = isOpen;
+  addFoodGuidePanel.classList.toggle("is-open", isOpen);
+  addFoodGuidePanel.setAttribute("aria-hidden", String(!isOpen));
+  addFoodGuidePanel.inert = !isOpen;
+  addFoodDialog.setAttribute(
+    "aria-labelledby",
+    isOpen ? "add-food-guide-title" : "add-food-title",
+  );
+  addFoodGuideToggle.setAttribute("aria-expanded", String(isOpen));
+  addFoodGuideToggle.setAttribute(
+    "aria-label",
+    isOpen ? "Close Add Food User Guide" : "Open Add Food User Guide",
+  );
+
+  if (isOpen) {
+    addFoodGuideClose.focus();
+  } else if (restoreFocus && addFoodDialog.open) {
+    addFoodGuideToggle.focus();
+  }
+}
+
+function openUserGuide(screenName) {
+  userGuideTitle.textContent = `${screenName} User Guide`;
+  userGuideCopy.textContent = userGuideCopyByScreen[screenName] ??
+    "This screen is not available yet.";
+  openPhoneDialog(userGuideDialog, userGuideClose);
+}
+
+function createUserGuideButton(screenName) {
+  const button = document.createElement("button");
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+
+  button.className = "user-guide-trigger";
+  button.type = "button";
+  button.dataset.userGuide = screenName;
+  button.setAttribute("aria-label", `Open ${screenName} User Guide`);
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  circle.setAttribute("cx", "12");
+  circle.setAttribute("cy", "12");
+  circle.setAttribute("r", "9");
+  path.setAttribute("d", "M12 11v5m0-8h.01");
+  icon.append(circle, path);
+  button.append(icon);
+  return button;
+}
+
+function setScreenGuide(screenName) {
+  screenContent.querySelector(".screen-guide-row")?.remove();
+  const guideRow = document.createElement("div");
+  guideRow.className = "screen-guide-row";
+  guideRow.append(createUserGuideButton(screenName));
+  screenContent.prepend(guideRow);
+}
+
+function showRecipeDetails(recipe, onBack) {
+  screenContent.replaceChildren(createRecipeDetailsScreen(recipe, onBack));
+  setScreenGuide("Recipe Details");
+}
+
+addFoodGuideToggle.addEventListener("click", () => setAddFoodGuideOpen(true));
+addFoodGuideClose.addEventListener("click", () => setAddFoodGuideOpen(false));
+userGuideClose.addEventListener("click", () => closePhoneDialog(userGuideDialog));
+document.addEventListener(
+  "click",
+  (event) => {
+    if (
+      !addFoodDialog.open ||
+      !addFoodGuidePanel.classList.contains("is-open") ||
+      addFoodGuidePanel.contains(event.target)
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    setAddFoodGuideOpen(false);
+  },
+  true,
+);
 
 const recipesDatabase = [
   {
@@ -295,6 +449,67 @@ const recipesDatabase = [
     steps: "1. Cook the rice in a pot of lightly salted water until tender, then drain.\n2. In a large pan, sauté the spinach until wilted.\n3. Add the chopped tomatoes to the pan and cook until the flavors come together.\n4. Fold the cooked rice into the vegetables and stir gently."
   }
 ];
+function normalizeDislikedIngredientName(value) {
+  return String(value)
+    .normalize("NFKC")
+    .toLocaleLowerCase()
+    .replace(/^[\d½¼¾⅓⅔]+\s*(?:g|kg|ml|l|tbsp|tsp|cup|cups|slices?|pieces?|cloves?|cans?)?\s*/i, "")
+    .replace(/^(?:a|an)\s+/i, "")
+    .replace(/[()[\]{}.,;]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function singularizeIngredientName(value) {
+  const normalized = normalizeDislikedIngredientName(value);
+  if (normalized.endsWith("ies") && normalized.length > 4) {
+    return `${normalized.slice(0, -3)}y`;
+  }
+  if (normalized.endsWith("s") && !normalized.endsWith("ss")) {
+    return normalized.slice(0, -1);
+  }
+  return normalized;
+}
+
+function getRecipeIngredientNames(recipe) {
+  const sources = [
+    ...(Array.isArray(recipe.ingredients) ? recipe.ingredients : []),
+    ...(Array.isArray(recipe.displayIngredients) ? recipe.displayIngredients : []),
+  ];
+  return sources
+    .map(normalizeDislikedIngredientName)
+    .map(singularizeIngredientName)
+    .filter(Boolean);
+}
+
+function ingredientMatchesPreference(recipeIngredientName, preferenceName) {
+  const ingredient = singularizeIngredientName(recipeIngredientName);
+  const preference = singularizeIngredientName(preferenceName);
+  if (!ingredient || !preference) {
+    return false;
+  }
+  if (ingredient === preference) {
+    return true;
+  }
+  if (preference.length < 3) {
+    return false;
+  }
+  const escapedPreference = preference.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z])${escapedPreference}([^a-z]|$)`, "i").test(ingredient);
+}
+
+function recipeContainsRestrictedIngredient(recipe, restrictions) {
+  if (!Array.isArray(restrictions) || restrictions.length === 0) {
+    return false;
+  }
+  const recipeIngredients = getRecipeIngredientNames(recipe);
+  return restrictions.some((restriction) =>
+    recipeIngredients.some((ingredient) =>
+      ingredientMatchesPreference(ingredient, restriction),
+    ),
+  );
+}
+
 let profileDetails = {
   name: "",
   username: "",
@@ -321,9 +536,26 @@ function getTodayDateString() {
 }
 
 function parseLocalDate(dateString) {
+  if (typeof dateString !== "string" || dateString.trim() === "") {
+    return null;
+  }
   const [year, month, day] = dateString.split("-").map(Number);
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day)
+  ) {
+    return null;
+  }
   const expirationDate = new Date(year, month - 1, day);
   expirationDate.setHours(0, 0, 0, 0);
+  if (
+    expirationDate.getFullYear() !== year ||
+    expirationDate.getMonth() !== month - 1 ||
+    expirationDate.getDate() !== day
+  ) {
+    return null;
+  }
   return expirationDate;
 }
 
@@ -342,6 +574,12 @@ function getDaysUntilDate(dateString) {
 }
 
 function getDaysUntilExpiration(expirationDate) {
+  if (
+    !(expirationDate instanceof Date) ||
+    Number.isNaN(expirationDate.getTime())
+  ) {
+    return null;
+  }
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return Math.round((expirationDate - today) / 86_400_000);
@@ -349,17 +587,39 @@ function getDaysUntilExpiration(expirationDate) {
 
 function getSortedIngredients() {
   return ingredients
-    .map((ingredient) => ({
-      ...ingredient,
-      expirationDate: ingredient.expirationDate
-        ? parseLocalDate(ingredient.expirationDate)
-        : getExpirationDate(ingredient.expiresInDays),
-    }))
-    .sort((first, second) => first.expirationDate - second.expirationDate);
+    .map((ingredient) => {
+      let expirationDate = null;
+      if (typeof ingredient.expirationDate === "string" && ingredient.expirationDate) {
+        expirationDate = parseLocalDate(ingredient.expirationDate);
+      } else if (
+        ingredient.expirationDate !== null &&
+        ingredient.expirationDate !== "" &&
+        Number.isInteger(ingredient.expiresInDays) &&
+        typeof ingredient.expirationDate === "undefined"
+      ) {
+        expirationDate = getExpirationDate(ingredient.expiresInDays);
+      }
+      return { ...ingredient, expirationDate };
+    })
+    .sort((first, second) => {
+      if (!first.expirationDate && !second.expirationDate) {
+        return 0;
+      }
+      if (!first.expirationDate) {
+        return 1;
+      }
+      if (!second.expirationDate) {
+        return -1;
+      }
+      return first.expirationDate - second.expirationDate;
+    });
 }
 
 function getExpiringSoonIngredients() {
   return getSortedIngredients().filter((ingredient) => {
+    if (!(ingredient.expirationDate instanceof Date)) {
+      return false;
+    }
     const daysUntilExpiration = getDaysUntilExpiration(ingredient.expirationDate);
     return daysUntilExpiration >= 0 && daysUntilExpiration <= 3;
   });
@@ -448,7 +708,12 @@ function renderFridgeIngredients(container, count) {
       const actions = document.createElement("div");
       const editButton = createIngredientAction("edit", ingredient);
       const deleteButton = createIngredientAction("delete", ingredient);
-      const daysRemaining = getDaysUntilExpiration(ingredient.expirationDate);
+      const hasKnownExpiration =
+        ingredient.expirationDate instanceof Date &&
+        !Number.isNaN(ingredient.expirationDate.getTime());
+      const daysRemaining = hasKnownExpiration
+        ? getDaysUntilExpiration(ingredient.expirationDate)
+        : null;
 
       card.className = "fridge-ingredient-card";
       card.dataset.ingredientId = ingredient.id;
@@ -458,8 +723,15 @@ function renderFridgeIngredients(container, count) {
       name.className = "fridge-ingredient-name";
       name.textContent = ingredient.name;
       expiration.className = "fridge-ingredient-expiration";
-      expiration.textContent =
-        daysRemaining === 1 ? "1 day remaining" : `${daysRemaining} days remaining`;
+      if (!hasKnownExpiration) {
+        expiration.textContent = "No expiration date";
+        expiration.classList.add("is-unknown");
+        card.classList.add("is-expiration-unknown");
+      } else if (daysRemaining === 1) {
+        expiration.textContent = "1 day remaining";
+      } else {
+        expiration.textContent = `${daysRemaining} days remaining`;
+      }
       actions.className = "fridge-ingredient-actions";
       actions.append(editButton, deleteButton);
       card.append(icon, name, expiration, actions);
@@ -528,16 +800,39 @@ function openAddFoodDialog(ingredient = null) {
   foodNameInput.setCustomValidity("");
   expirationDateInput.setCustomValidity("");
   expirationDateInput.min = getTodayDateString();
+  knowExpirationDateInput.checked = false;
+  expirationDatePanel.hidden = true;
+  expirationDateInput.disabled = true;
+  expirationDateInput.required = false;
   addFoodTitle.textContent = editingIngredientId ? "Edit Food" : "Add Food";
   addFoodSubmit.textContent = editingIngredientId ? "Save Changes" : "Add to My Fridge";
 
   if (ingredient) {
-    const sortedIngredient = getSortedIngredients().find(
-      (item) => item.id === ingredient.id,
-    );
     foodCategoryInput.value = ingredient.category;
     foodNameInput.value = ingredient.name;
-    expirationDateInput.value = formatLocalDate(sortedIngredient.expirationDate);
+    const knownDate =
+      typeof ingredient.expirationDate === "string" &&
+      ingredient.expirationDate
+        ? ingredient.expirationDate
+        : null;
+    if (knownDate) {
+      knowExpirationDateInput.checked = true;
+      expirationDatePanel.hidden = false;
+      expirationDateInput.disabled = false;
+      expirationDateInput.required = true;
+      expirationDateInput.value = knownDate;
+    } else if (
+      Number.isInteger(ingredient.expiresInDays) &&
+      ingredient.expirationDate !== null
+    ) {
+      knowExpirationDateInput.checked = true;
+      expirationDatePanel.hidden = false;
+      expirationDateInput.disabled = false;
+      expirationDateInput.required = true;
+      expirationDateInput.value = formatLocalDate(
+        getExpirationDate(ingredient.expiresInDays),
+      );
+    }
   }
 
   openPhoneDialog(addFoodDialog, foodCategoryInput);
@@ -548,6 +843,10 @@ function resetAddFoodDialog() {
   addFoodForm.reset();
   foodNameInput.setCustomValidity("");
   expirationDateInput.setCustomValidity("");
+  expirationDateInput.disabled = true;
+  expirationDateInput.required = false;
+  expirationDatePanel.hidden = true;
+  knowExpirationDateInput.checked = false;
   addFoodTitle.textContent = "Add Food";
   addFoodSubmit.textContent = "Add to My Fridge";
 }
@@ -602,6 +901,12 @@ function createProfileScreen() {
   const settingItems = [
     { label: "Dietary Preferences", icon: "M20 4c-8 0-14 4-14 11a5 5 0 0 0 5 5c7 0 11-6 9-16ZM5 20c2-5 5-8 10-11", setting: "dietary-preferences", value: dietaryPreference },
     { label: "Preferred Cooking Time", icon: "M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", setting: "cooking-time", value: preferredCookingTime },
+    {
+      label: "Disliked Ingredients",
+      icon: "M12 21s-7-4.2-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.8-7 10-7 10Zm-3-9h6",
+      setting: "disliked-ingredients",
+      value: [...dislikedIngredients, ...customDislikedIngredients].join(", ") || "None",
+    },
     {
       label: "Food Allergies",
       icon: "M12 3 3 20h18L12 3Zm0 6v5m0 3h.01",
@@ -855,6 +1160,81 @@ function createFoodAllergiesScreen() {
   return preferenceScreen;
 }
 
+function createDislikedIngredientsScreen() {
+  draftCustomDislikedIngredients = [...customDislikedIngredients];
+  const preferenceScreen = createPreferenceScreen({
+    title: "Disliked Ingredients",
+    question: "Tell us what you don't like eating!",
+    formName: "disliked-ingredients",
+    inputName: "dislikedIngredients",
+    inputType: "checkbox",
+    saveLabel: "Save Disliked Ingredients",
+    selectedValues: dislikedIngredients,
+    options: [
+      "Mushrooms",
+      "Olives",
+      "Onions",
+      "Tomatoes",
+      "Broccoli",
+      "Peppers",
+      "Eggplant",
+      "Garlic",
+    ],
+  });
+  const form = preferenceScreen.querySelector(".dietary-preferences-form");
+  const customSection = document.createElement("section");
+  const customHeading = document.createElement("h3");
+  const customEntry = document.createElement("div");
+  const customInput = document.createElement("input");
+  const addButton = document.createElement("button");
+  const customError = document.createElement("p");
+  const customTags = document.createElement("ul");
+
+  customSection.className = "custom-allergies custom-disliked-ingredients";
+  customHeading.textContent = "Other Disliked Ingredients";
+  customEntry.className = "custom-allergy-entry";
+  customInput.className = "custom-allergy-input";
+  customInput.type = "text";
+  customInput.placeholder = "e.g. Cilantro";
+  customInput.setAttribute("aria-label", "Other disliked ingredient");
+  customInput.autocomplete = "off";
+  addButton.className = "custom-allergy-add";
+  addButton.type = "button";
+  addButton.textContent = "+ Add Ingredient";
+  customError.className = "custom-allergy-error";
+  customError.setAttribute("aria-live", "polite");
+  customTags.className = "custom-allergy-tags";
+  customTags.setAttribute("aria-label", "Custom disliked ingredients");
+  customEntry.append(customInput, addButton);
+  customSection.append(customHeading, customEntry, customError, customTags);
+  form.insertBefore(customSection, form.querySelector(".dietary-preferences-save"));
+  renderCustomDislikedIngredientTags(
+    customTags,
+    draftCustomDislikedIngredients,
+  );
+  return preferenceScreen;
+}
+
+function renderCustomDislikedIngredientTags(container, ingredients) {
+  container.replaceChildren(
+    ...ingredients.map((ingredient, index) => {
+      const tag = document.createElement("li");
+      const name = document.createElement("span");
+      const removeButton = document.createElement("button");
+
+      tag.className = "custom-allergy-tag";
+      name.textContent = ingredient;
+      removeButton.className = "custom-allergy-remove";
+      removeButton.type = "button";
+      removeButton.dataset.removeDislikedIngredient = String(index);
+      removeButton.setAttribute("aria-label", `Remove ${ingredient}`);
+      removeButton.textContent = "×";
+      tag.append(name, removeButton);
+      return tag;
+    }),
+  );
+}
+
 function renderCustomAllergyTags(container, allergies) {
   container.replaceChildren(
     ...allergies.map((allergy, index) => {
@@ -906,6 +1286,10 @@ function createRecipesScreen() {
   const profileList = document.createElement("ul");
   const profilePreferences = [
     ["Dietary preferences", dietaryPreference || "Not set"],
+    [
+      "Disliked ingredients",
+      [...dislikedIngredients, ...customDislikedIngredients].join(", ") || "None",
+    ],
     [
       "Food allergies",
       [...foodAllergies, ...customFoodAllergies].join(", ") || "None",
@@ -1062,7 +1446,7 @@ function createRecipesScreen() {
   profileCard.className = "recipe-profile-card";
   profileHeading.textContent = "Your Profile, your way";
   profileMessage.textContent =
-    "Dietary preferences, food allergies, preferred cooking time, and cooking skill level will be taken from your existing Profile settings.";
+    "Dietary preferences, disliked ingredients, food allergies, preferred cooking time, and cooking skill level will be taken from your existing Profile settings.";
   profileList.className = "recipe-profile-list";
 
   for (const [label, value] of profilePreferences) {
@@ -1238,13 +1622,15 @@ function createSavedRecipesScreen() {
       createRecipeCard(
         recipe,
         () => {
-          screenContent.replaceChildren(
-            createRecipeDetailsScreen(recipe, () => {
-              screenContent.replaceChildren(createSavedRecipesScreen());
-            }),
-          );
+          showRecipeDetails(recipe, () => {
+            screenContent.replaceChildren(createSavedRecipesScreen());
+            setScreenGuide("Saved Recipes");
+          });
         },
-        () => screenContent.replaceChildren(createSavedRecipesScreen()),
+        () => {
+          screenContent.replaceChildren(createSavedRecipesScreen());
+          setScreenGuide("Saved Recipes");
+        },
       ),
     );
   });
@@ -1349,19 +1735,6 @@ function createPlannerSelect(name, labelText) {
   return { label, select };
 }
 
-function createClassTimeField(name, labelText) {
-  const label = document.createElement("label");
-  const input = document.createElement("input");
-
-  label.htmlFor = `planner-${name}`;
-  label.textContent = labelText;
-  input.id = `planner-${name}`;
-  input.name = name;
-  input.type = "time";
-  input.required = true;
-  return { label, input };
-}
-
 function createCookingSettingField(setting, labelText, type, value, minimum, maximum) {
   const field = document.createElement("div");
   const label = document.createElement("label");
@@ -1384,16 +1757,195 @@ function createCookingSettingField(setting, labelText, type, value, minimum, max
   return { field, input };
 }
 
+function createTimeWheelList(unit, selectedValue, field, additionalValues = []) {
+  const list = document.createElement("div");
+  const values = unit === "hour"
+    ? Array.from({ length: 24 }, (_, index) => index)
+    : [...new Set([
+      ...Array.from({ length: 12 }, (_, index) => index * 5),
+      selectedValue,
+      ...additionalValues,
+    ])].sort((first, second) => first - second);
+
+  list.className = "planner-wheel-list";
+  list.dataset.wheelUnit = unit;
+  list.setAttribute("role", "listbox");
+  list.setAttribute(
+    "aria-label",
+    `Select ${field} ${unit === "hour" ? "hour" : "minute"}`,
+  );
+  list.tabIndex = 0;
+
+  for (const value of values) {
+    const option = document.createElement("div");
+    option.className = "planner-wheel-option";
+    option.dataset.value = String(value);
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", String(value === selectedValue));
+    option.textContent = String(value).padStart(2, "0");
+    list.append(option);
+  }
+
+  return list;
+}
+
+function selectPlannerWheelOption(list, selectedOption) {
+  for (const [index, option] of [...list.children].entries()) {
+    const distance = Math.abs(
+      selectedOption.offsetTop - option.offsetTop,
+    );
+    option.classList.toggle("is-selected", option === selectedOption);
+    option.classList.toggle(
+      "is-neighbor",
+      distance > 0 && distance <= option.offsetHeight,
+    );
+    option.setAttribute("aria-selected", String(option === selectedOption));
+    if (option === selectedOption) {
+      list.dataset.selectedIndex = String(index);
+    }
+  }
+}
+
+function scrollPlannerWheelToValue(list, value, behavior = "auto") {
+  const option = [...list.children].find(
+    (item) => Number(item.dataset.value) === value,
+  );
+  if (!option) {
+    return;
+  }
+  selectPlannerWheelOption(list, option);
+  list.scrollTo({
+    top: option.offsetTop - (list.clientHeight - option.offsetHeight) / 2,
+    behavior,
+  });
+}
+
+function updatePlannerWheelValue(list) {
+  const options = [...list.children];
+  if (options.length === 0) {
+    return;
+  }
+  const listCenter = list.getBoundingClientRect().top + list.clientHeight / 2;
+  const selectedOption = options.reduce((closest, option) => {
+    const optionCenter = option.getBoundingClientRect().top + option.offsetHeight / 2;
+    const closestCenter =
+      closest.getBoundingClientRect().top + closest.offsetHeight / 2;
+    return Math.abs(optionCenter - listCenter) < Math.abs(closestCenter - listCenter)
+      ? option
+      : closest;
+  });
+  selectPlannerWheelOption(list, selectedOption);
+
+  const picker = list.closest(".planner-time-picker");
+  const form = picker?.closest("form");
+  const activeField = picker?.querySelector(
+    ".planner-wheel",
+  )?.dataset.activeTimeField;
+  const timeInput = form?.querySelector(`#planner-${activeField}`);
+  if (!timeInput || !activeField) {
+    return;
+  }
+
+  const formError = form.querySelector(".planner-form-error");
+  if (formError) {
+    formError.textContent = "";
+  }
+
+  const currentTime = timeInput.value.split(":").map(Number);
+  const selectedValue = Number(selectedOption.dataset.value);
+  const hours = list.dataset.wheelUnit === "hour" ? selectedValue : currentTime[0];
+  const minutes = list.dataset.wheelUnit === "minute" ? selectedValue : currentTime[1];
+  timeInput.value = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  const toggle = picker.querySelector(`[data-time-edit="${activeField}"]`);
+  const value = toggle?.querySelector(".planner-time-value");
+  if (value) {
+    value.textContent = timeInput.value;
+    toggle.setAttribute(
+      "aria-label",
+      `${activeField === "start" ? "Starts" : "Ends"} ${timeInput.value}`,
+    );
+  }
+}
+
+function createPlannerTimePicker(startTime, endTime) {
+  const picker = document.createElement("div");
+  const controls = document.createElement("div");
+  const wheel = document.createElement("div");
+  const selectionIndicator = document.createElement("span");
+  const hourColumn = document.createElement("div");
+  const minuteColumn = document.createElement("div");
+  const hourLabel = document.createElement("span");
+  const minuteLabel = document.createElement("span");
+  const startButton = document.createElement("button");
+  const endButton = document.createElement("button");
+  const [startHour, startMinute] = startTime.split(":").map(Number);
+  const [, endMinute] = endTime.split(":").map(Number);
+  const hourList = createTimeWheelList("hour", startHour, "start");
+  const minuteList = createTimeWheelList(
+    "minute",
+    startMinute,
+    "start",
+    [endMinute],
+  );
+
+  picker.className = "planner-time-picker";
+  picker.setAttribute("role", "group");
+  picker.setAttribute("aria-label", "Set activity start and end times");
+  controls.className = "planner-time-controls";
+  wheel.className = "planner-wheel";
+  wheel.dataset.activeTimeField = "start";
+  selectionIndicator.className = "planner-wheel-selection";
+  selectionIndicator.setAttribute("aria-hidden", "true");
+  hourColumn.className = "planner-wheel-column";
+  minuteColumn.className = "planner-wheel-column";
+  hourLabel.className = "planner-wheel-label";
+  hourLabel.textContent = "Hours";
+  minuteLabel.className = "planner-wheel-label";
+  minuteLabel.textContent = "Minutes";
+  hourColumn.append(hourLabel, hourList);
+  minuteColumn.append(minuteLabel, minuteList);
+  wheel.append(hourColumn, minuteColumn, selectionIndicator);
+
+  for (const [button, field, time] of [
+    [startButton, "start", startTime],
+    [endButton, "end", endTime],
+  ]) {
+    const label = document.createElement("span");
+    const value = document.createElement("strong");
+    button.type = "button";
+    button.className = "planner-time-toggle";
+    button.dataset.timeEdit = field;
+    button.setAttribute("aria-pressed", String(field === "start"));
+    label.textContent = field === "start" ? "Starts" : "Ends";
+    value.className = "planner-time-value";
+    value.dataset.timeValue = field;
+    value.textContent = time;
+    button.setAttribute("aria-label", `${label.textContent} ${time}`);
+    button.append(label, value);
+  }
+  controls.append(startButton, endButton);
+  picker.append(controls, wheel);
+
+  requestAnimationFrame(() => {
+    scrollPlannerWheelToValue(hourList, startHour);
+    scrollPlannerWheelToValue(minuteList, startMinute);
+  });
+  return picker;
+}
+
 function getSortedStudentClasses() {
-  return [...studentClasses].sort(
+  return [...studentActivities].sort(
     (first, second) =>
       weekdays.indexOf(first.day) - weekdays.indexOf(second.day) ||
-      first.start.localeCompare(second.start) ||
-      first.end.localeCompare(second.end),
+      first.startMinutes - second.startMinutes ||
+      first.endMinutes - second.endMinutes,
   );
 }
 
 function timeToMinutes(time) {
+  if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    return NaN;
+  }
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;
 }
@@ -1405,23 +1957,22 @@ function formatMinutesAsTime(minutes) {
 }
 
 function getCookingWindowsForDay(day) {
-  if (studentClasses.length === 0) {
+  if (studentActivities.length === 0) {
     return [];
   }
 
   const earliest = timeToMinutes(cookingAvailabilitySettings.earliest);
   const latest = timeToMinutes(cookingAvailabilitySettings.latest);
-  const unavailable = studentClasses
-    .filter((studentClass) => studentClass.day === day)
-    .map((studentClass) => ({
+  const unavailable = studentActivities
+    .filter((activity) => activity.day === day)
+    .map((activity) => ({
       start: Math.max(
         0,
-        timeToMinutes(studentClass.start) -
-          cookingAvailabilitySettings.preparationBeforeClass,
+        activity.startMinutes - cookingAvailabilitySettings.preparationBeforeClass,
       ),
       end: Math.min(
         24 * 60,
-        timeToMinutes(studentClass.end) + cookingAvailabilitySettings.travelAfterClass,
+        activity.endMinutes + cookingAvailabilitySettings.travelAfterClass,
       ),
     }))
     .sort((first, second) => first.start - second.start || first.end - second.end);
@@ -1457,7 +2008,7 @@ function getCookingWindowsForDay(day) {
     mealCategories.flatMap((category) => {
       const start = Math.max(interval.start, category.start);
       const end = Math.min(interval.end, category.end);
-      if (end - start < cookingAvailabilitySettings.minimumWindow) {
+      if (end <= start || end - start < cookingAvailabilitySettings.minimumWindow) {
         return [];
       }
       return [{
@@ -1474,12 +2025,12 @@ function renderCookingAvailability(container) {
     day,
     windows: getCookingWindowsForDay(day),
   }));
-  const hasClasses = studentClasses.length > 0;
+  const hasActivities = studentActivities.length > 0;
   const emptyPrompt = document.createElement("p");
   emptyPrompt.className = "planner-availability-empty";
-  emptyPrompt.hidden = hasClasses;
+  emptyPrompt.hidden = hasActivities;
   emptyPrompt.textContent =
-    "Add a class manually or import your timetable above to see suggested cooking times.";
+    "Add an activity to your schedule to see suggested cooking times.";
 
   const dayGroups = dailyWindows.map(({ day, windows }, index) => {
     const daySection = document.createElement("section");
@@ -1586,22 +2137,22 @@ function updateCookingAvailabilitySettings() {
 
 function renderStudentSchedule(schedule, count) {
   const sortedClasses = getSortedStudentClasses();
-  count.textContent = `${studentClasses.length} ${
-    studentClasses.length === 1 ? "class" : "classes"
+  count.textContent = `${studentActivities.length} ${
+    studentActivities.length === 1 ? "activity" : "activities"
   }`;
 
   if (sortedClasses.length === 0) {
     const emptyState = document.createElement("p");
     emptyState.className = "planner-empty-state";
     emptyState.textContent =
-      "Your weekly schedule is empty. Import a timetable or add your first class.";
+      "Your weekly schedule is empty. Add your first class or activity.";
     schedule.append(emptyState);
     return;
   }
 
   for (const weekday of weekdays) {
-    const dayClasses = sortedClasses.filter((studentClass) => studentClass.day === weekday);
-    if (dayClasses.length === 0) {
+    const dayActivities = sortedClasses.filter((activity) => activity.day === weekday);
+    if (dayActivities.length === 0) {
       continue;
     }
 
@@ -1613,7 +2164,7 @@ function renderStudentSchedule(schedule, count) {
     heading.textContent = weekday;
     list.className = "planner-class-list";
 
-    for (const studentClass of dayClasses) {
+    for (const studentClass of dayActivities) {
       const card = document.createElement("article");
       const details = document.createElement("div");
       const course = document.createElement("h4");
@@ -1625,20 +2176,24 @@ function renderStudentSchedule(schedule, count) {
       card.className = "planner-class-card";
       details.className = "planner-class-details";
       course.className = "planner-course-name";
-      course.textContent = studentClass.course;
+      const activityType =
+        studentClass.activityType === "other" ? "Other activity" : "Class";
+      course.textContent = `${activityType} · ${studentClass.course}`;
       time.className = "planner-class-time";
-      time.textContent = `${studentClass.start} – ${studentClass.end}`;
+      time.textContent = `${formatMinutesAsTime(
+        studentClass.startMinutes,
+      )} – ${formatMinutesAsTime(studentClass.endMinutes)}`;
       actions.className = "planner-class-actions";
       editButton.type = "button";
       editButton.className = "planner-action";
-      editButton.dataset.classAction = "edit";
-      editButton.dataset.classId = String(studentClass.id);
+      editButton.dataset.activityAction = "edit";
+      editButton.dataset.activityId = String(studentClass.id);
       editButton.textContent = "Edit";
       editButton.setAttribute("aria-label", `Edit ${studentClass.course}`);
       deleteButton.type = "button";
       deleteButton.className = "planner-action planner-delete-action";
-      deleteButton.dataset.classAction = "delete";
-      deleteButton.dataset.classId = String(studentClass.id);
+      deleteButton.dataset.activityAction = "delete";
+      deleteButton.dataset.activityId = String(studentClass.id);
       deleteButton.textContent = "Delete";
       deleteButton.setAttribute("aria-label", `Delete ${studentClass.course}`);
       details.append(course, time);
@@ -1656,17 +2211,32 @@ function createStudentPlannerScreen() {
   const plannerScreen = document.createElement("section");
   const heading = document.createElement("h2");
   const intro = document.createElement("p");
-  const importSection = document.createElement("section");
-  const importHeading = document.createElement("h3");
-  const importCopy = document.createElement("p");
-  const fileLabel = document.createElement("label");
-  const fileInput = document.createElement("input");
-  const importStatus = document.createElement("p");
+  const activityBeingEdited = studentActivities.find(
+    (activity) => activity.id === editingActivityId,
+  );
   const manualSection = document.createElement("section");
   const manualHeading = document.createElement("h3");
   const manualForm = document.createElement("form");
+  const activityTypeLabel = document.createElement("label");
+  const activityTypeSelect = document.createElement("select");
+  const activityNameLabel = document.createElement("label");
+  const activityNameInput = document.createElement("input");
+  const startTimeInput = document.createElement("input");
+  const endTimeInput = document.createElement("input");
+  const timePickerLabel = document.createElement("span");
+  const timePicker = createPlannerTimePicker(
+    activityBeingEdited
+      ? formatMinutesAsTime(activityBeingEdited.startMinutes)
+      : "09:00",
+    activityBeingEdited
+      ? formatMinutesAsTime(activityBeingEdited.endMinutes)
+      : "10:00",
+  );
+  const formError = document.createElement("p");
   const settingsSection = document.createElement("section");
   const settingsHeading = document.createElement("h3");
+  const advancedSettings = document.createElement("details");
+  const advancedSettingsHeading = document.createElement("summary");
   const settingsForm = document.createElement("form");
   const settingsGrid = document.createElement("div");
   const settingsStatus = document.createElement("p");
@@ -1684,7 +2254,7 @@ function createStudentPlannerScreen() {
   );
   const travelSetting = createCookingSettingField(
     "travelAfterClass",
-    "Travel after classes (minutes)",
+    "Travel after activities (minutes)",
     "number",
     cookingAvailabilitySettings.travelAfterClass,
     0,
@@ -1692,7 +2262,7 @@ function createStudentPlannerScreen() {
   );
   const preparationSetting = createCookingSettingField(
     "preparationBeforeClass",
-    "Preparation before classes (minutes)",
+    "Preparation before activities (minutes)",
     "number",
     cookingAvailabilitySettings.preparationBeforeClass,
     0,
@@ -1711,14 +2281,7 @@ function createStudentPlannerScreen() {
   const availabilitySubtitle = document.createElement("p");
   const availabilityDisclaimer = document.createElement("p");
   const availabilityResults = document.createElement("div");
-  const courseLabel = document.createElement("label");
-  const courseInput = document.createElement("input");
   const { label: dayLabel, select: daySelect } = createPlannerSelect("day", "Weekday");
-  const { label: startLabel, input: startInput } = createClassTimeField(
-    "start",
-    "Start time",
-  );
-  const { label: endLabel, input: endInput } = createClassTimeField("end", "End time");
   const formActions = document.createElement("div");
   const submitButton = document.createElement("button");
   const cancelButton = document.createElement("button");
@@ -1733,61 +2296,74 @@ function createStudentPlannerScreen() {
   heading.className = "planner-title";
   heading.textContent = "Smart Student Planner";
   intro.className = "planner-intro";
-  intro.textContent = "Keep your weekly classes in one easy-to-read place.";
-  importSection.className = "planner-panel planner-import-panel";
-  importHeading.textContent = "Import Your Timetable";
-  importCopy.className = "planner-help-copy";
-  importCopy.textContent =
-    "Choose a .csv file with these columns: Day,Start,End,Course. Importing replaces your current schedule.";
-  fileLabel.className = "planner-file-label";
-  fileLabel.htmlFor = "planner-csv-file";
-  fileLabel.textContent = "Choose CSV file";
-  fileInput.id = "planner-csv-file";
-  fileInput.type = "file";
-  fileInput.accept = ".csv,text/csv";
-  fileInput.className = "planner-file-input";
-  importStatus.className = "planner-status";
-  importStatus.setAttribute("aria-live", "polite");
-  importStatus.setAttribute("role", "status");
-  importSection.append(importHeading, importCopy, fileLabel, fileInput, importStatus);
-
+  intro.textContent = "Plan your classes, commitments, and time to cook.";
   manualSection.className = "planner-panel";
-  manualHeading.textContent = "Enter Manually";
+  manualHeading.textContent = "Add to My Schedule";
   manualForm.className = "planner-form";
-  manualForm.dataset.form = "planner-class";
-  courseLabel.htmlFor = "planner-course";
-  courseLabel.textContent = "Class name";
-  courseInput.id = "planner-course";
-  courseInput.name = "course";
-  courseInput.type = "text";
-  courseInput.maxLength = 100;
-  courseInput.placeholder = "e.g. Algorithms";
-  courseInput.required = true;
+  manualForm.dataset.form = "planner-activity";
+  activityTypeLabel.htmlFor = "planner-activity-type";
+  activityTypeLabel.textContent = "Activity type";
+  activityTypeSelect.id = "planner-activity-type";
+  activityTypeSelect.name = "activityType";
+  for (const [value, label] of [["class", "Class"], ["other", "Other Activity"]]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    activityTypeSelect.append(option);
+  }
+  activityNameLabel.htmlFor = "planner-course";
+  activityNameLabel.textContent = "Activity name";
+  activityNameInput.id = "planner-course";
+  activityNameInput.name = "course";
+  activityNameInput.type = "text";
+  activityNameInput.maxLength = 100;
+  activityNameInput.placeholder = "e.g. Biology lecture, work, gym";
+  activityNameInput.required = true;
+  startTimeInput.type = "hidden";
+  startTimeInput.id = "planner-start";
+  startTimeInput.name = "start";
+  startTimeInput.value = "09:00";
+  endTimeInput.type = "hidden";
+  endTimeInput.id = "planner-end";
+  endTimeInput.name = "end";
+  endTimeInput.value = "10:00";
+  timePickerLabel.className = "planner-time-picker-label";
+  timePickerLabel.id = "planner-time-label";
+  timePickerLabel.textContent = "Activity time (24-hour)";
+  timePicker.setAttribute("aria-labelledby", "planner-time-label");
+  formError.className = "planner-form-error";
+  formError.setAttribute("role", "status");
+  formError.setAttribute("aria-live", "polite");
   formActions.className = "planner-form-actions";
   submitButton.className = "planner-submit";
   submitButton.type = "submit";
-  submitButton.textContent = editingClassId ? "Save Changes" : "Add Class";
+  submitButton.textContent = editingActivityId ? "Save Changes" : "Add to Schedule";
   cancelButton.className = "planner-cancel";
   cancelButton.type = "button";
-  cancelButton.dataset.classAction = "cancel-edit";
+  cancelButton.dataset.activityAction = "cancel-edit";
   cancelButton.textContent = "Cancel";
-  cancelButton.hidden = editingClassId === null;
+  cancelButton.hidden = editingActivityId === null;
   formActions.append(submitButton, cancelButton);
   manualForm.append(
     dayLabel,
     daySelect,
-    courseLabel,
-    courseInput,
-    startLabel,
-    startInput,
-    endLabel,
-    endInput,
+    activityTypeLabel,
+    activityTypeSelect,
+    activityNameLabel,
+    activityNameInput,
+    timePickerLabel,
+    startTimeInput,
+    endTimeInput,
+    timePicker,
+    formError,
     formActions,
   );
   manualSection.append(manualHeading, manualForm);
 
   settingsSection.className = "planner-panel planner-settings-panel";
-  settingsHeading.textContent = "Cooking Availability Settings";
+  settingsHeading.textContent = "Cooking Availability";
+  advancedSettings.className = "planner-advanced-settings";
+  advancedSettingsHeading.textContent = "Advanced Settings";
   settingsForm.className = "planner-settings-form";
   settingsForm.dataset.form = "planner-settings";
   settingsGrid.className = "planner-settings-grid";
@@ -1801,7 +2377,8 @@ function createStudentPlannerScreen() {
   settingsStatus.className = "planner-settings-status";
   settingsStatus.setAttribute("aria-live", "polite");
   settingsForm.append(settingsGrid, settingsStatus);
-  settingsSection.append(settingsHeading, settingsForm);
+  advancedSettings.append(advancedSettingsHeading, settingsForm);
+  settingsSection.append(settingsHeading, advancedSettings);
 
   scheduleSection.className = "planner-panel planner-schedule-panel";
   scheduleHeader.className = "planner-schedule-header";
@@ -1816,10 +2393,10 @@ function createStudentPlannerScreen() {
   availabilityHeading.textContent = "Your Cooking Availability";
   availabilitySubtitle.className = "planner-availability-subtitle";
   availabilitySubtitle.textContent =
-    "Find your perfect time to cook between classes!";
+    "Suggested windows around your classes and other activities.";
   availabilityDisclaimer.className = "planner-availability-disclaimer";
   availabilityDisclaimer.textContent =
-    "Suggested available times based on your university classes; they are not guaranteed free time.";
+    "Travel and preparation time are included; check your plans before you cook.";
   availabilityResults.className = "planner-availability-results";
   availabilityResults.id = "planner-availability-results";
   renderCookingAvailability(availabilityResults);
@@ -1832,157 +2409,61 @@ function createStudentPlannerScreen() {
   plannerScreen.append(
     heading,
     intro,
-    importSection,
     manualSection,
     settingsSection,
     scheduleSection,
     availabilitySection,
   );
 
-  if (editingClassId !== null) {
-    const studentClass = studentClasses.find((item) => item.id === editingClassId);
-    if (studentClass) {
-      daySelect.value = studentClass.day;
-      courseInput.value = studentClass.course;
-      startInput.value = studentClass.start;
-      endInput.value = studentClass.end;
-    }
+  if (activityBeingEdited) {
+    daySelect.value = activityBeingEdited.day;
+    activityTypeSelect.value = activityBeingEdited.activityType;
+    activityNameInput.value = activityBeingEdited.course;
+    startTimeInput.value = formatMinutesAsTime(activityBeingEdited.startMinutes);
+    endTimeInput.value = formatMinutesAsTime(activityBeingEdited.endMinutes);
   }
 
   return plannerScreen;
 }
 
-function parseCsvRows(text) {
-  const rows = [];
-  let row = [];
-  let field = "";
-  let insideQuotes = false;
-
-  for (let index = 0; index < text.length; index += 1) {
-    const character = text[index];
-
-    if (insideQuotes) {
-      if (character === '"' && text[index + 1] === '"') {
-        field += '"';
-        index += 1;
-      } else if (character === '"') {
-        insideQuotes = false;
-      } else {
-        field += character;
-      }
-      continue;
-    }
-
-    if (character === '"') {
-      if (field.length > 0) {
-        throw new Error("The CSV contains a misplaced quotation mark.");
-      }
-      insideQuotes = true;
-    } else if (character === ",") {
-      row.push(field);
-      field = "";
-    } else if (character === "\n" || character === "\r") {
-      row.push(field);
-      if (row.some((cell) => cell.trim() !== "")) {
-        rows.push(row);
-      }
-      row = [];
-      field = "";
-      if (character === "\r" && text[index + 1] === "\n") {
-        index += 1;
-      }
-    } else {
-      field += character;
-    }
-  }
-
-  if (insideQuotes) {
-    throw new Error("The CSV contains an unclosed quoted field.");
-  }
-  row.push(field);
-  if (row.some((cell) => cell.trim() !== "")) {
-    rows.push(row);
-  }
-  return rows;
-}
-
-function validateStudentClass(day, start, end, course) {
-  const normalizedDay = weekdays.find(
-    (weekday) => weekday.toLocaleLowerCase() === day.toLocaleLowerCase(),
-  );
-  const validTime = (time) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+function validateStudentClass(day, start, end, course, activityType = "class") {
+  const normalizedDay = typeof day === "string"
+    ? weekdays.find(
+      (weekday) => weekday.toLocaleLowerCase() === day.toLocaleLowerCase(),
+    )
+    : null;
+  const startMinutes = timeToMinutes(start);
+  const endMinutes = timeToMinutes(end);
 
   if (!normalizedDay) {
     return { error: `Invalid weekday "${day}". Use Monday through Sunday.` };
   }
-  if (!validTime(start) || !validTime(end)) {
+  if (!Number.isInteger(startMinutes) || !Number.isInteger(endMinutes)) {
     return { error: "Times must use the 24-hour HH:MM format." };
   }
-  if (end <= start) {
+  if (endMinutes <= startMinutes) {
     return { error: "End time must be later than start time." };
   }
   if (!course) {
-    return { error: "Class name cannot be empty." };
+    return { error: "Activity name cannot be empty." };
+  }
+  if (activityType !== "class" && activityType !== "other") {
+    return { error: "Choose Class or Other Activity." };
   }
   return {
     studentClass: {
       day: normalizedDay,
-      start,
-      end,
+      startMinutes,
+      endMinutes,
+      activityType,
       course,
     },
   };
 }
 
-function parseStudentTimetable(text) {
-  const rows = parseCsvRows(text.replace(/^\uFEFF/, ""));
-  const expectedHeaders = ["Day", "Start", "End", "Course"];
-
-  if (
-    rows.length === 0 ||
-    rows[0].length !== expectedHeaders.length ||
-    rows[0].some((header, index) => header !== expectedHeaders[index])
-  ) {
-    throw new Error("The first row must contain exactly: Day,Start,End,Course.");
-  }
-  if (rows.length === 1) {
-    throw new Error("The CSV has no class rows to import.");
-  }
-
-  const importedClasses = [];
-  const errors = [];
-  for (const [index, row] of rows.slice(1).entries()) {
-    const rowNumber = index + 2;
-    if (row.length !== expectedHeaders.length) {
-      errors.push(`Row ${rowNumber}: expected 4 columns.`);
-      continue;
-    }
-
-    const [day, start, end, course] = row.map((value) => value.trim());
-    const validation = validateStudentClass(day, start, end, course);
-    if (validation.error) {
-      errors.push(`Row ${rowNumber}: ${validation.error}`);
-    } else {
-      importedClasses.push(validation.studentClass);
-    }
-  }
-
-  if (errors.length > 0) {
-    const shownErrors = errors.slice(0, 5);
-    if (errors.length > shownErrors.length) {
-      shownErrors.push(`And ${errors.length - shownErrors.length} more error(s).`);
-    }
-    throw new Error(shownErrors.join(" "));
-  }
-  if (importedClasses.length === 0) {
-    throw new Error("The CSV has no class rows to import.");
-  }
-  return importedClasses;
-}
-
 function renderScreen(screenName) {
   if (screenName !== "Smart Student Planner") {
-    editingClassId = null;
+    editingActivityId = null;
   }
 
   if (screenName === "Home") {
@@ -2088,6 +2569,13 @@ function renderScreen(screenName) {
     return;
   }
 
+  if (screenName === "Disliked Ingredients") {
+    screenContent.classList.remove("is-fridge-screen", "is-planner-screen");
+    screenContent.classList.add("is-profile-screen", "is-dietary-screen");
+    screenContent.replaceChildren(createDislikedIngredientsScreen());
+    return;
+  }
+
   if (screenName === "Cooking Skill Level") {
     screenContent.classList.remove("is-fridge-screen", "is-planner-screen");
     screenContent.classList.add("is-profile-screen", "is-dietary-screen");
@@ -2132,10 +2620,38 @@ function renderScreen(screenName) {
 
 function showScreen(screenName) {
   renderScreen(screenName);
+  setScreenGuide(screenName);
   screenContent.scrollTop = 0;
 }
 
+homeButton.addEventListener("click", () => showScreen("Home"));
+
+function setMenuHelpOpen(isOpen, restoreFocus = true) {
+  menuHelpToggle.setAttribute("aria-expanded", String(isOpen));
+  menuHelpToggle.setAttribute(
+    "aria-label",
+    isOpen ? "Close Menu Help" : "Open Menu Help",
+  );
+  menuHelpBackdrop.classList.toggle("is-open", isOpen);
+  menuHelpBackdrop.inert = !isOpen;
+  menuHelpPanel.classList.toggle("is-open", isOpen);
+  menuHelpPanel.setAttribute("aria-hidden", String(!isOpen));
+  menuHelpPanel.inert = !isOpen;
+  navigationHeader.inert = isOpen;
+  navigationLinks.inert = isOpen;
+
+  if (isOpen) {
+    menuHelpClose.focus();
+  } else if (restoreFocus && !navigation.inert) {
+    menuHelpToggle.focus();
+  }
+}
+
 function setMenuOpen(isOpen) {
+  if (!isOpen && menuHelpToggle.getAttribute("aria-expanded") === "true") {
+    setMenuHelpOpen(false, false);
+  }
+
   navigation.classList.toggle("is-open", isOpen);
   navigationOverlay.classList.toggle("is-open", isOpen);
   navigation.setAttribute("aria-hidden", String(!isOpen));
@@ -2165,6 +2681,22 @@ menuToggle.addEventListener("click", () => {
 navigationClose.addEventListener("click", () => setMenuOpen(false));
 navigationOverlay.addEventListener("click", () => setMenuOpen(false));
 
+menuHelpToggle.addEventListener("click", () => {
+  setMenuHelpOpen(menuHelpToggle.getAttribute("aria-expanded") !== "true");
+});
+menuHelpClose.addEventListener("click", () => setMenuHelpOpen(false));
+menuHelpBackdrop.addEventListener("click", () => setMenuHelpOpen(false));
+menuHelpPanel.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    setMenuHelpOpen(false);
+  } else if (event.key === "Tab") {
+    event.preventDefault();
+    menuHelpClose.focus();
+  }
+});
+
 navigation.addEventListener("click", (event) => {
   const selectedItem = event.target.closest("[data-screen]");
 
@@ -2177,6 +2709,12 @@ navigation.addEventListener("click", (event) => {
 });
 
 screenContent.addEventListener("click", (event) => {
+  const userGuideButton = event.target.closest("[data-user-guide]");
+  if (userGuideButton) {
+    openUserGuide(userGuideButton.dataset.userGuide);
+    return;
+  }
+
   const budgetNoticeClose = event.target.closest("[data-budget-notice-close]");
 
   if (budgetNoticeClose) {
@@ -2209,6 +2747,73 @@ screenContent.addEventListener("click", (event) => {
       draftCustomFoodAllergies,
     );
     screenContent.querySelector(".custom-allergy-error").textContent = "";
+    return;
+  }
+
+  const removeDislikedIngredientButton = event.target.closest(
+    "[data-remove-disliked-ingredient]",
+  );
+  if (removeDislikedIngredientButton) {
+    const ingredientIndex = Number(
+      removeDislikedIngredientButton.dataset.removeDislikedIngredient,
+    );
+    draftCustomDislikedIngredients.splice(ingredientIndex, 1);
+    renderCustomDislikedIngredientTags(
+      screenContent.querySelector(".custom-allergy-tags"),
+      draftCustomDislikedIngredients,
+    );
+    const error = screenContent.querySelector(".custom-allergy-error");
+    if (error) {
+      error.textContent = "";
+    }
+    return;
+  }
+
+  if (event.target.closest(".custom-disliked-ingredients .custom-allergy-add")) {
+    const section = event.target.closest(".custom-disliked-ingredients");
+    const input = section.querySelector(".custom-allergy-input");
+    const error = section.querySelector(".custom-allergy-error");
+    const ingredientName = input.value.trim();
+
+    if (!ingredientName) {
+      error.textContent = "Enter an ingredient name first.";
+      input.focus();
+      return;
+    }
+
+    const normalizedName = normalizeDislikedIngredientName(ingredientName);
+    const predefinedDuplicate = [
+      "Mushrooms",
+      "Olives",
+      "Onions",
+      "Tomatoes",
+      "Broccoli",
+      "Peppers",
+      "Eggplant",
+      "Garlic",
+    ].some(
+      (ingredient) =>
+        normalizeDislikedIngredientName(ingredient) === normalizedName,
+    );
+    const customDuplicate = draftCustomDislikedIngredients.some(
+      (ingredient) =>
+        normalizeDislikedIngredientName(ingredient) === normalizedName,
+    );
+
+    if (predefinedDuplicate || customDuplicate) {
+      error.textContent = "That disliked ingredient has already been added.";
+      input.focus();
+      return;
+    }
+
+    draftCustomDislikedIngredients.push(ingredientName);
+    input.value = "";
+    error.textContent = "";
+    renderCustomDislikedIngredientTags(
+      section.querySelector(".custom-allergy-tags"),
+      draftCustomDislikedIngredients,
+    );
+    input.focus();
     return;
   }
 
@@ -2263,6 +2868,7 @@ screenContent.addEventListener("click", (event) => {
       "dietary-preferences": "Dietary Preferences",
       "cooking-time": "Preferred Cooking Time",
       "food-allergies": "Food Allergies",
+      "disliked-ingredients": "Disliked Ingredients",
       "cooking-skill": "Cooking Skill Level",
     };
     showScreen(settingScreens[profileSetting.dataset.profileSetting]);
@@ -2276,33 +2882,56 @@ screenContent.addEventListener("click", (event) => {
     return;
   }
 
-  const classAction = event.target.closest("[data-class-action]");
-  if (classAction) {
-    const action = classAction.dataset.classAction;
-    const classId = Number(classAction.dataset.classId);
+  const timeEditButton = event.target.closest("[data-time-edit]");
+  if (timeEditButton) {
+    const form = timeEditButton.closest("form");
+    const picker = timeEditButton.closest(".planner-time-picker");
+    const activeField = timeEditButton.dataset.timeEdit;
+    const timeValue = form.querySelector(`#planner-${activeField}`).value;
+    const [hours, minutes] = timeValue.split(":").map(Number);
+    picker.querySelector(".planner-wheel").dataset.activeTimeField = activeField;
+    for (const button of picker.querySelectorAll("[data-time-edit]")) {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.timeEdit === activeField),
+      );
+    }
+    const hourList = picker.querySelector('[data-wheel-unit="hour"]');
+    const minuteList = picker.querySelector('[data-wheel-unit="minute"]');
+    hourList.setAttribute("aria-label", `Select ${activeField} hour`);
+    minuteList.setAttribute("aria-label", `Select ${activeField} minute`);
+    scrollPlannerWheelToValue(hourList, hours);
+    scrollPlannerWheelToValue(minuteList, minutes);
+    return;
+  }
+
+  const activityAction = event.target.closest("[data-activity-action]");
+  if (activityAction) {
+    const action = activityAction.dataset.activityAction;
+    const activityId = Number(activityAction.dataset.activityId);
 
     if (action === "cancel-edit") {
-      editingClassId = null;
+      editingActivityId = null;
       showScreen("Smart Student Planner");
       screenContent.querySelector("#planner-course")?.focus({ preventScroll: true });
       return;
     }
 
-    const classIndex = studentClasses.findIndex(
-      (studentClass) => studentClass.id === classId,
+    const activityIndex = studentActivities.findIndex(
+      (activity) => activity.id === activityId,
     );
-    if (classIndex === -1) {
+    if (activityIndex === -1) {
       return;
     }
 
     if (action === "edit") {
-      editingClassId = classId;
+      editingActivityId = activityId;
       showScreen("Smart Student Planner");
       screenContent.querySelector("#planner-course")?.focus({ preventScroll: true });
     } else if (action === "delete") {
-      studentClasses.splice(classIndex, 1);
-      if (editingClassId === classId) {
-        editingClassId = null;
+      studentActivities.splice(activityIndex, 1);
+      if (editingActivityId === activityId) {
+        editingActivityId = null;
       }
       showScreen("Smart Student Planner");
     }
@@ -2335,6 +2964,45 @@ screenContent.addEventListener("click", (event) => {
   }
 });
 
+screenContent.addEventListener(
+  "scroll",
+  (event) => {
+    const list = event.target.closest?.(".planner-wheel-list");
+    if (list) {
+      updatePlannerWheelValue(list);
+    }
+  },
+  true,
+);
+
+screenContent.addEventListener("pointerdown", (event) => {
+  const list = event.target.closest(".planner-wheel-list");
+  if (!list || event.pointerType !== "mouse") {
+    return;
+  }
+  list.dataset.dragStartY = String(event.clientY);
+  list.dataset.dragStartScroll = String(list.scrollTop);
+  list.setPointerCapture(event.pointerId);
+});
+
+screenContent.addEventListener("pointermove", (event) => {
+  const list = event.target.closest(".planner-wheel-list");
+  if (!list || !list.hasPointerCapture(event.pointerId) || event.buttons !== 1) {
+    return;
+  }
+  list.scrollTop =
+    Number(list.dataset.dragStartScroll) + Number(list.dataset.dragStartY) - event.clientY;
+});
+
+screenContent.addEventListener("pointerup", (event) => {
+  const list = event.target.closest(".planner-wheel-list");
+  if (list?.hasPointerCapture(event.pointerId)) {
+    list.releasePointerCapture(event.pointerId);
+    delete list.dataset.dragStartY;
+    delete list.dataset.dragStartScroll;
+  }
+});
+
 screenContent.addEventListener("submit", (event) => {
   const settingsForm = event.target.closest('[data-form="planner-settings"]');
   if (settingsForm) {
@@ -2343,43 +3011,48 @@ screenContent.addEventListener("submit", (event) => {
     return;
   }
 
-  const plannerForm = event.target.closest('[data-form="planner-class"]');
+  const plannerForm = event.target.closest('[data-form="planner-activity"]');
 
   if (plannerForm) {
     event.preventDefault();
     const dayInput = plannerForm.querySelector("#planner-day");
+    const activityTypeInput = plannerForm.querySelector("#planner-activity-type");
     const courseInput = plannerForm.querySelector("#planner-course");
     const startInput = plannerForm.querySelector("#planner-start");
     const endInput = plannerForm.querySelector("#planner-end");
+    const formError = plannerForm.querySelector(".planner-form-error");
 
     if (!plannerForm.reportValidity()) {
       return;
     }
 
+    formError.textContent = "";
     const validation = validateStudentClass(
       dayInput.value,
       startInput.value,
       endInput.value,
       courseInput.value.trim(),
+      activityTypeInput.value,
     );
     if (validation.error) {
-      endInput.setCustomValidity(validation.error);
-      endInput.reportValidity();
+      formError.textContent = validation.error;
+      plannerForm.querySelector(
+        `[data-time-edit="${validation.error.includes("End time") ? "end" : "start"}"]`,
+      )?.focus();
       return;
     }
 
-    endInput.setCustomValidity("");
-    if (editingClassId === null) {
-      studentClasses.push({ id: nextClassId++, ...validation.studentClass });
+    if (editingActivityId === null) {
+      studentActivities.push({ id: nextActivityId++, ...validation.studentClass });
     } else {
-      const studentClass = studentClasses.find((item) => item.id === editingClassId);
-      if (!studentClass) {
-        editingClassId = null;
+      const activity = studentActivities.find((item) => item.id === editingActivityId);
+      if (!activity) {
+        editingActivityId = null;
         showScreen("Smart Student Planner");
         return;
       }
-      Object.assign(studentClass, validation.studentClass);
-      editingClassId = null;
+      Object.assign(activity, validation.studentClass);
+      editingActivityId = null;
     }
     showScreen("Smart Student Planner");
     screenContent.querySelector("#planner-course")?.focus({ preventScroll: true });
@@ -2422,9 +3095,28 @@ screenContent.addEventListener("submit", (event) => {
 
     recipeBudget = selectedBudget;
     recipeServings = selectedServings;
-    const matchedRecipes = recipesDatabase.filter(
+    const budgetMatches = recipesDatabase.filter(
       (recipe) => recipe.extraCost <= recipeBudget,
     );
+    const restrictions = [
+      ...foodAllergies,
+      ...customFoodAllergies,
+    ];
+    const preferences = [
+      ...dislikedIngredients,
+      ...customDislikedIngredients,
+    ];
+    const matchedRecipes = budgetMatches.filter(
+      (recipe) =>
+        !recipeContainsRestrictedIngredient(recipe, restrictions) &&
+        !recipeContainsRestrictedIngredient(recipe, preferences),
+    );
+    const allPreferenceMatchesExcluded =
+      preferences.length > 0 &&
+      budgetMatches.length > 0 &&
+      budgetMatches.every((recipe) =>
+        recipeContainsRestrictedIngredient(recipe, preferences),
+      );
     const resultsScreen = document.createElement("section");
     resultsScreen.className = "recipes-screen";
     resultsScreen.append(createProfileBackButton("Find Recipes"));
@@ -2436,7 +3128,9 @@ screenContent.addEventListener("submit", (event) => {
     subtitle.className = "recipes-subtitle";
     subtitle.textContent = matchedRecipes.length > 0
       ? `Based on your €${recipeBudget} budget, you can make these recipes:`
-      : `No recipes fit your €${recipeBudget} budget. Try increasing your budget.`;
+      : allPreferenceMatchesExcluded
+        ? "No recipes match your preferences right now. Try adjusting your disliked ingredients."
+        : `No recipes fit your €${recipeBudget} budget. Try increasing your budget.`;
     resultsScreen.append(heading, subtitle);
 
     const grid = document.createElement("div");
@@ -2444,11 +3138,10 @@ screenContent.addEventListener("submit", (event) => {
     matchedRecipes.forEach((recipe) => {
       grid.append(
         createRecipeCard(recipe, () => {
-          screenContent.replaceChildren(
-            createRecipeDetailsScreen(recipe, () => {
-              screenContent.replaceChildren(resultsScreen);
-            }),
-          );
+          showRecipeDetails(recipe, () => {
+            screenContent.replaceChildren(resultsScreen);
+            setScreenGuide("Find Recipes");
+          });
         }),
       );
     });
@@ -2458,11 +3151,12 @@ screenContent.addEventListener("submit", (event) => {
     }
 
     screenContent.replaceChildren(resultsScreen);
+    setScreenGuide("Find Recipes");
     return;
   }
 
   const preferenceForm = event.target.closest(
-    '[data-form="edit-profile"], [data-form="dietary-preferences"], [data-form="cooking-time"], [data-form="food-allergies"], [data-form="cooking-skill"]',
+    '[data-form="edit-profile"], [data-form="dietary-preferences"], [data-form="cooking-time"], [data-form="food-allergies"], [data-form="disliked-ingredients"], [data-form="cooking-skill"]',
   );
 
   if (!preferenceForm) {
@@ -2505,6 +3199,13 @@ screenContent.addEventListener("submit", (event) => {
     return;
   }
 
+  if (formName === "disliked-ingredients") {
+    dislikedIngredients = formData.getAll("dislikedIngredients");
+    customDislikedIngredients = [...draftCustomDislikedIngredients];
+    showScreen("Profile");
+    return;
+  }
+
   if (formName === "cooking-skill") {
     const selectedSkill = formData.get("cookingSkill");
     if (typeof selectedSkill !== "string") {
@@ -2542,8 +3243,17 @@ screenContent.addEventListener("change", (event) => {
       event.target.value !== "Self-describe";
   }
 
-  if (event.target.matches("#planner-day, #planner-start, #planner-end")) {
-    event.target.setCustomValidity("");
+  if (event.target.matches('[data-form="planner-settings"] input')) {
+    updateCookingAvailabilitySettings();
+  }
+});
+
+screenContent.addEventListener("input", (event) => {
+  if (event.target.matches("#planner-course, #planner-day, #planner-activity-type")) {
+    const formError = screenContent.querySelector(".planner-form-error");
+    if (formError) {
+      formError.textContent = "";
+    }
   }
 
   if (event.target.matches('[data-form="planner-settings"] input')) {
@@ -2551,60 +3261,44 @@ screenContent.addEventListener("change", (event) => {
   }
 });
 
-screenContent.addEventListener("input", (event) => {
-  if (event.target.matches("#planner-course, #planner-start, #planner-end")) {
-    event.target.setCustomValidity("");
-  }
-});
-
-screenContent.addEventListener("change", async (event) => {
-  if (!event.target.matches("#planner-csv-file")) {
-    return;
-  }
-
-  const fileInput = event.target;
-  const status = screenContent.querySelector(".planner-status");
-  const file = fileInput.files?.[0];
-  if (!file || !status) {
-    return;
-  }
-
-  status.classList.remove("is-error", "is-success");
-  if (!file.name.toLocaleLowerCase().endsWith(".csv")) {
-    status.textContent = "Choose a .csv file to import your timetable.";
-    status.classList.add("is-error");
-    fileInput.value = "";
-    return;
-  }
-
-  try {
-    const importedClasses = parseStudentTimetable(await file.text());
-    studentClasses.splice(
-      0,
-      studentClasses.length,
-      ...importedClasses.map((studentClass) => ({
-        id: nextClassId++,
-        ...studentClass,
-      })),
-    );
-    editingClassId = null;
-    showScreen("Smart Student Planner");
-    const updatedStatus = screenContent.querySelector(".planner-status");
-    updatedStatus.textContent = `Imported ${importedClasses.length} ${
-      importedClasses.length === 1 ? "class" : "classes"
-    } successfully.`;
-    updatedStatus.classList.add("is-success");
-  } catch (error) {
-    status.textContent =
-      error instanceof Error
-        ? error.message
-        : "The CSV file could not be read. Please try another file.";
-    status.classList.add("is-error");
-    fileInput.value = "";
-  }
-});
-
 screenContent.addEventListener("keydown", (event) => {
+  if (
+    event.key === "Enter" &&
+    event.target.matches(".custom-disliked-ingredients .custom-allergy-input")
+  ) {
+    event.preventDefault();
+    screenContent
+      .querySelector(".custom-disliked-ingredients .custom-allergy-add")
+      ?.click();
+  }
+  const wheelList = event.target.closest(".planner-wheel-list");
+  if (wheelList) {
+    const options = [...wheelList.children];
+    const currentIndex = Number(wheelList.dataset.selectedIndex || 0);
+    const pageStep = wheelList.dataset.wheelUnit === "hour" ? 6 : 12;
+    const keySteps = {
+      ArrowDown: 1,
+      ArrowUp: -1,
+      PageDown: pageStep,
+      PageUp: -pageStep,
+      Home: -currentIndex,
+      End: options.length - currentIndex - 1,
+    };
+    if (Object.hasOwn(keySteps, event.key)) {
+      event.preventDefault();
+      const nextIndex = Math.max(
+        0,
+        Math.min(options.length - 1, currentIndex + keySteps[event.key]),
+      );
+      scrollPlannerWheelToValue(
+        wheelList,
+        Number(options[nextIndex].dataset.value),
+        "smooth",
+      );
+    }
+    return;
+  }
+
   if (
     event.key === "Enter" &&
     event.target.matches(".custom-allergy-input")
@@ -2663,16 +3357,34 @@ expirationDateInput.addEventListener("change", () => {
   expirationDateInput.setCustomValidity("");
 });
 
+knowExpirationDateInput.addEventListener("change", () => {
+  const knowsDate = knowExpirationDateInput.checked;
+  expirationDatePanel.hidden = !knowsDate;
+  expirationDateInput.disabled = !knowsDate;
+  expirationDateInput.required = knowsDate;
+  expirationDateInput.setCustomValidity("");
+  if (knowsDate) {
+    expirationDateInput.focus();
+  } else {
+    expirationDateInput.value = "";
+  }
+});
+
 addFoodForm.addEventListener("submit", (event) => {
   event.preventDefault();
 
   const formData = new FormData(addFoodForm);
   const category = formData.get("category");
   const name = formData.get("name").trim();
-  const expirationDate = formData.get("expirationDate");
+  const knowsExpirationDate = knowExpirationDateInput.checked;
+  const expirationDate = knowsExpirationDate
+    ? String(formData.get("expirationDate") || "")
+    : null;
 
   foodNameInput.setCustomValidity(name ? "" : "Enter a food name.");
   expirationDateInput.setCustomValidity(
+    knowsExpirationDate &&
+    expirationDate &&
     expirationDate < getTodayDateString()
       ? "Expiration date cannot be in the past."
       : "",
@@ -2696,7 +3408,7 @@ addFoodForm.addEventListener("submit", (event) => {
       category,
       name,
       expirationDate,
-      expiresInDays: getDaysUntilDate(expirationDate),
+      expiresInDays: expirationDate ? getDaysUntilDate(expirationDate) : null,
       icon: categoryIcons[category],
     });
   } else {
@@ -2705,7 +3417,7 @@ addFoodForm.addEventListener("submit", (event) => {
       category,
       name,
       expirationDate,
-      expiresInDays: getDaysUntilDate(expirationDate),
+      expiresInDays: expirationDate ? getDaysUntilDate(expirationDate) : null,
       icon: categoryIcons[category],
     });
   }
@@ -2721,6 +3433,7 @@ addFoodForm.addEventListener("submit", (event) => {
 
 updateFridgeCount();
 renderUseFirst();
+setScreenGuide("Home");
 
 document.addEventListener("keydown", (event) => {
   if (!navigation.classList.contains("is-open")) {

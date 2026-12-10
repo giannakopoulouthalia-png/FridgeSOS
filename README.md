@@ -14,7 +14,11 @@ FridgeSOS is a student-friendly food management application designed to help uni
 
 🔖 Saved Recipes — Bookmark your favorite recipes for easy access.
 
-📅 Smart Student Planner — Import a university timetable or enter classes manually to discover possible cooking times.
+📅 Smart Student Planner — Enter classes and other activities manually to discover possible cooking times.
+
+🥗 Profile Preferences — Set disliked ingredients and food allergies for personalized recipe recommendations.
+
+🥬 My Fridge — Add foods with or without an expiration date; unknown dates stay neutral and outside urgency calculations.
 
 💸 Weekly Budget Predictor (Planned) — Estimate upcoming cooking expenses based on the weekly schedule, available ingredients, and suggested meals.
 
