@@ -113,6 +113,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4m8-4v4M3 9h18m-13 4h3m-3 4h3m4-4h3m-3 4h3" /></svg>
           <span>Smart Student Planner</span>
         </button>
+        <button class="navigation-item" type="button" data-screen="Weekly Budget Predictor">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H20a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5.5A2.5 2.5 0 0 1 3 17.5z" /><path d="M3 8h15a2 2 0 0 1 2 2v3h-4a2 2 0 0 0 0 4h4m-4-4h.01M7 5V4a1 1 0 0 1 1-1h10" /></svg>
+          <span>Weekly Budget Predictor</span>
+        </button>
         <button class="navigation-item" type="button" data-screen="Profile">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
           <span>Profile</span>
@@ -139,6 +143,7 @@
           <li><strong>Find Recipes</strong><span>Discover recipe suggestions based on your food and preferences.</span></li>
           <li><strong>Saved Recipes</strong><span>Keep your favorite recipes in one place.</span></li>
           <li><strong>Smart Student Planner</strong><span>Add your weekly availability and see suggested cooking times.</span></li>
+          <li><strong>Weekly Budget Predictor</strong><span>Plan your weekly food budget and view an illustrative spending estimate.</span></li>
           <li><strong>Profile</strong><span>Set your dietary preferences, allergies, and cooking habits.</span></li>
         </ul>
       </section>
@@ -180,13 +185,6 @@
               </svg>
             </button>
           </div>
-          <p
-            class="fridge-emergency-count"
-            id="urgent-ingredient-count"
-            aria-live="polite"
-          >
-            0 ingredients expiring in the next 3 days
-          </p>
           <p class="fridge-emergency-message" id="fridge-emergency-message">
             Let's turn your soon-to-expire ingredients into something delicious.
           </p>
@@ -208,50 +206,15 @@
         </div>
         <div class="fridge-preview-details">
           <h2 id="fridge-preview-title">My Fridge</h2>
-          <p><span id="ingredient-count"></span> ingredients available</p>
+          <div class="fridge-preview-stats">
+            <p><span id="ingredient-count"></span> ingredients available</p>
+            <p id="expiring-ingredient-count" aria-live="polite">
+              0 foods expiring in the next 3 days
+            </p>
+          </div>
         </div>
         <button class="fridge-preview-button" type="button" data-screen="My Fridge">
           <span>View My Fridge</span>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M5 12h14m-6-6 6 6-6 6" />
-          </svg>
-        </button>
-      </section>
-      <section class="planner-shortcut" aria-labelledby="planner-shortcut-title">
-        <div class="planner-shortcut-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <rect x="3" y="4" width="18" height="17" rx="2" />
-            <path d="M8 2v4m8-4v4M3 9h18m-13 4h3m-3 4h3m4-4h3m-3 4h3" />
-          </svg>
-        </div>
-        <div class="planner-shortcut-details">
-          <h2 id="planner-shortcut-title">Smart Student Planner</h2>
-          <p>Your classes, your cooking time, your budget.</p>
-        </div>
-        <button class="planner-shortcut-button" type="button" data-screen="Smart Student Planner">
-          <span>Open My Planner</span>
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M5 12h14m-6-6 6 6-6 6" />
-          </svg>
-        </button>
-      </section>
-      <section class="planner-shortcut budget-shortcut" aria-labelledby="budget-shortcut-title">
-        <div class="planner-shortcut-icon budget-shortcut-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H20a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5.5A2.5 2.5 0 0 1 3 17.5z" />
-            <path d="M3 8h15a2 2 0 0 1 2 2v3h-4a2 2 0 0 0 0 4h4m-4-4h.01M7 5V4a1 1 0 0 1 1-1h10" />
-          </svg>
-        </div>
-        <div class="planner-shortcut-details">
-          <h2 id="budget-shortcut-title">Weekly Budget Predictor</h2>
-          <p class="budget-shortcut-subtitle">Plan your meals. Predict your spending.</p>
-        </div>
-        <button
-          class="planner-shortcut-button"
-          type="button"
-          data-screen="Weekly Budget Predictor"
-        >
-          <span>View My Budget</span>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M5 12h14m-6-6 6 6-6 6" />
           </svg>

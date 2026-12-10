@@ -51,8 +51,48 @@ const weekdays = [
   "Saturday",
   "Sunday",
 ];
+const dietaryPreferenceOptions = [
+  "No preference",
+  "Vegetarian",
+  "Vegan",
+  "Pescatarian",
+  "Other",
+];
+const foodAllergyOptions = [
+  "Milk",
+  "Eggs",
+  "Peanuts",
+  "Tree Nuts",
+  "Fish",
+  "Shellfish",
+  "Wheat",
+  "Soy",
+  "Sesame",
+];
+const dislikedIngredientOptions = [
+  "Mushrooms",
+  "Olives",
+  "Onions",
+  "Tomatoes",
+  "Broccoli",
+  "Peppers",
+  "Eggplant",
+  "Garlic",
+];
+const cookingTimeOptions = [
+  "Under 15 minutes",
+  "15–30 minutes",
+  "30–60 minutes",
+  "No time limit",
+];
+const cookingSkillOptions = ["Beginner", "Intermediate", "Advanced"];
+const cookingSkillDescriptions = [
+  "I'm just getting started!",
+  "I can handle everyday recipes.",
+  "I love trying challenging recipes.",
+];
 const userGuideCopyByScreen = {
-  Home: "See your fridge overview, expiration reminders, and quick access to the app's main features.",
+  Home: "Check your available-food count, 3-day expiration total, Fridge Emergency reminder, and Use Me First list. Use Rescue My Food to find recipes for expiring ingredients.",
   "My Fridge": "Add, edit, or remove foods from your fridge. Expiration dates are optional, and foods nearing expiration are highlighted.",
   "Add Food": "Enter a food name, choose its category and quantity, and optionally add an expiration date.",
   "Fridge Emergency": "Find foods that are expiring soon and discover recipes that can help you use them.",
@@ -120,6 +160,7 @@ let editingActivityId = null;
 let dietaryPreference = null;
 let preferredCookingTime = null;
 let cookingSkillLevel = null;
+let onboardingStep = 0;
 let recipeBudget = 5;
 let weeklyFoodBudget = 25;
 let weeklyMeals = 7;
@@ -629,18 +670,14 @@ function getExpiringSoonIngredients() {
 }
 
 function updateFridgeEmergency() {
-  const count = screenContent.querySelector("#urgent-ingredient-count");
   const message = screenContent.querySelector("#fridge-emergency-message");
   const card = screenContent.querySelector(".fridge-emergency");
 
-  if (!count || !message || !card) {
+  if (!message || !card) {
     return;
   }
 
   const expiringSoonCount = getExpiringSoonIngredients().length;
-  count.textContent = `${expiringSoonCount} ingredient${
-    expiringSoonCount === 1 ? "" : "s"
-  } expiring in the next 3 days`;
   message.textContent =
     expiringSoonCount === 0
       ? "Your fridge is in the clear. Nice job keeping food from going to waste!"
@@ -772,9 +809,19 @@ function createIngredientAction(action, ingredient) {
 
 function updateFridgeCount() {
   const ingredientCount = screenContent.querySelector("#ingredient-count");
+  const expiringIngredientCount = screenContent.querySelector(
+    "#expiring-ingredient-count",
+  );
 
   if (ingredientCount) {
     ingredientCount.textContent = ingredients.length;
+  }
+
+  if (expiringIngredientCount) {
+    const expiringCount = getExpiringSoonIngredients().length;
+    expiringIngredientCount.textContent = `${expiringCount} food${
+      expiringCount === 1 ? "" : "s"
+    } expiring in the next 3 days`;
   }
 }
 
@@ -1077,7 +1124,7 @@ function createDietaryPreferencesScreen() {
     inputName: "dietaryPreference",
     saveLabel: "Save Preferences",
     selectedValue: dietaryPreference ?? "No preference",
-    options: ["No preference", "Vegetarian", "Vegan", "Pescatarian", "Other"],
+    options: dietaryPreferenceOptions,
   });
 }
 
@@ -1089,7 +1136,7 @@ function createCookingTimeScreen() {
     inputName: "cookingTime",
     saveLabel: "Save Preference",
     selectedValue: preferredCookingTime,
-    options: ["Under 15 minutes", "15–30 minutes", "30–60 minutes", "No time limit"],
+    options: cookingTimeOptions,
   });
 }
 
@@ -1101,12 +1148,8 @@ function createCookingSkillScreen() {
     inputName: "cookingSkill",
     saveLabel: "Save Preference",
     selectedValue: cookingSkillLevel,
-    options: ["Beginner", "Intermediate", "Advanced"],
-    descriptions: [
-      "I'm just getting started!",
-      "I can handle everyday recipes.",
-      "I love trying challenging recipes.",
-    ],
+    options: cookingSkillOptions,
+    descriptions: cookingSkillDescriptions,
   });
 }
 
@@ -1120,17 +1163,7 @@ function createFoodAllergiesScreen() {
     inputType: "checkbox",
     saveLabel: "Save Allergies",
     selectedValues: foodAllergies,
-    options: [
-      "Milk",
-      "Eggs",
-      "Peanuts",
-      "Tree Nuts",
-      "Fish",
-      "Shellfish",
-      "Wheat",
-      "Soy",
-      "Sesame",
-    ],
+    options: foodAllergyOptions,
   });
   const form = preferenceScreen.querySelector(".dietary-preferences-form");
   const customSection = document.createElement("section");
@@ -1173,16 +1206,7 @@ function createDislikedIngredientsScreen() {
     inputType: "checkbox",
     saveLabel: "Save Disliked Ingredients",
     selectedValues: dislikedIngredients,
-    options: [
-      "Mushrooms",
-      "Olives",
-      "Onions",
-      "Tomatoes",
-      "Broccoli",
-      "Peppers",
-      "Eggplant",
-      "Garlic",
-    ],
+    options: dislikedIngredientOptions,
   });
   const form = preferenceScreen.querySelector(".dietary-preferences-form");
   const customSection = document.createElement("section");
@@ -2690,7 +2714,292 @@ function createWeeklyBudgetPredictorScreen() {
   return screen;
 }
 
+function createOnboardingChoiceGroup({
+  legendText,
+  inputName,
+  inputType = "radio",
+  options,
+  selectedValue,
+  selectedValues = [],
+  descriptions = [],
+}) {
+  const fieldset = document.createElement("fieldset");
+  const legend = document.createElement("legend");
+
+  fieldset.className = "onboarding-options";
+  legend.textContent = legendText;
+  fieldset.append(legend);
+
+  for (const [index, option] of options.entries()) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    const copy = document.createElement("span");
+    const title = document.createElement("span");
+
+    label.className = "dietary-preference-option onboarding-option";
+    input.type = inputType;
+    input.name = inputName;
+    input.value = option;
+    input.checked =
+      inputType === "checkbox"
+        ? selectedValues.includes(option)
+        : selectedValue === option;
+    title.textContent = option;
+    copy.className = "dietary-preference-copy";
+    copy.append(title);
+    if (descriptions[index]) {
+      const description = document.createElement("span");
+      description.className = "dietary-preference-description";
+      description.textContent = descriptions[index];
+      copy.append(description);
+    }
+    label.append(input, copy);
+    fieldset.append(label);
+  }
+
+  return fieldset;
+}
+
+function createOnboardingScreen() {
+  const screen = document.createElement("section");
+  screen.className = "onboarding-screen";
+  return screen;
+}
+
+function renderOnboardingWelcome() {
+  const screen = createOnboardingScreen();
+  const card = document.createElement("div");
+  const eyebrow = document.createElement("p");
+  const heading = document.createElement("h2");
+  const subtitle = document.createElement("p");
+  const actions = document.createElement("div");
+  const startButton = document.createElement("button");
+  const skipButton = document.createElement("button");
+
+  card.className = "onboarding-card onboarding-welcome";
+  screen.setAttribute("aria-labelledby", "onboarding-title");
+  eyebrow.className = "onboarding-eyebrow";
+  eyebrow.textContent = "A LITTLE ABOUT YOU";
+  heading.id = "onboarding-title";
+  heading.textContent = "Welcome to FridgeSOS!";
+  subtitle.className = "onboarding-subtitle";
+  subtitle.textContent = "Let's personalize your cooking experience.";
+  actions.className = "onboarding-actions onboarding-welcome-actions";
+  startButton.className = "onboarding-button onboarding-button-primary";
+  startButton.type = "button";
+  startButton.dataset.onboardingAction = "start";
+  startButton.textContent = "Set Up My Profile";
+  skipButton.className = "onboarding-button onboarding-button-secondary";
+  skipButton.type = "button";
+  skipButton.dataset.onboardingAction = "skip";
+  skipButton.textContent = "Skip for Now";
+  actions.append(startButton, skipButton);
+  card.append(eyebrow, heading, subtitle, actions);
+  screen.append(card);
+  screenContent.classList.remove(
+    "is-fridge-screen",
+    "is-profile-screen",
+    "is-dietary-screen",
+    "is-planner-screen",
+  );
+  screenContent.classList.add("is-onboarding-screen");
+  screenContent.replaceChildren(screen);
+  screenContent.scrollTop = 0;
+  startButton.focus({ preventScroll: true });
+}
+
+function renderOnboardingStep() {
+  const screen = createOnboardingScreen();
+  const card = document.createElement("div");
+  const progress = document.createElement("div");
+  const progressLabel = document.createElement("span");
+  const progressBar = document.createElement("div");
+  const progressFill = document.createElement("span");
+  const heading = document.createElement("h2");
+  const question = document.createElement("p");
+  const form = document.createElement("form");
+  const groups = document.createElement("div");
+  const actions = document.createElement("div");
+  const backButton = document.createElement("button");
+  const skipButton = document.createElement("button");
+  const continueButton = document.createElement("button");
+  const step = onboardingStep + 1;
+
+  card.className = "onboarding-card onboarding-step-card";
+  screen.setAttribute("aria-labelledby", "onboarding-step-title");
+  progress.className = "onboarding-progress";
+  progressLabel.className = "onboarding-progress-label";
+  progressLabel.textContent = `STEP ${step} OF 4`;
+  progressBar.className = "onboarding-progress-track";
+  progressBar.setAttribute("role", "progressbar");
+  progressBar.setAttribute("aria-label", "Profile setup progress");
+  progressBar.setAttribute("aria-valuemin", "1");
+  progressBar.setAttribute("aria-valuemax", "4");
+  progressBar.setAttribute("aria-valuenow", String(step));
+  progressBar.setAttribute("aria-valuetext", `Step ${step} of 4`);
+  progressFill.className = "onboarding-progress-fill";
+  progressFill.style.width = `${(step / 4) * 100}%`;
+  progressBar.append(progressFill);
+  progress.append(progressLabel, progressBar);
+  heading.id = "onboarding-step-title";
+  question.className = "onboarding-question";
+  form.className = "onboarding-form";
+  form.addEventListener("submit", (event) => event.preventDefault());
+  groups.className = "onboarding-groups";
+
+  if (onboardingStep === 0) {
+    heading.textContent = "Dietary Preferences";
+    question.textContent = "What type of diet do you follow?";
+    groups.append(
+      createOnboardingChoiceGroup({
+        legendText: "Choose one option",
+        inputName: "dietaryPreference",
+        options: dietaryPreferenceOptions,
+        selectedValue: dietaryPreference,
+      }),
+    );
+  } else if (onboardingStep === 1) {
+    heading.textContent = "Food Allergies";
+    question.textContent = "Select any ingredients you're allergic to.";
+    groups.append(
+      createOnboardingChoiceGroup({
+        legendText: "Choose any that apply",
+        inputName: "foodAllergies",
+        inputType: "checkbox",
+        options: ["None", ...foodAllergyOptions],
+        selectedValues:
+          foodAllergies.length === 0 &&
+          customFoodAllergies.length === 0
+            ? ["None"]
+            : foodAllergies,
+      }),
+    );
+  } else if (onboardingStep === 2) {
+    heading.textContent = "Disliked Ingredients";
+    question.textContent = "Which ingredients would you rather avoid?";
+    groups.append(
+      createOnboardingChoiceGroup({
+        legendText: "Choose any that apply",
+        inputName: "dislikedIngredients",
+        inputType: "checkbox",
+        options: dislikedIngredientOptions,
+        selectedValues: dislikedIngredients,
+      }),
+    );
+  } else {
+    heading.textContent = "Cooking Preferences";
+    question.textContent = "Choose what best fits your cooking routine.";
+    groups.append(
+      createOnboardingChoiceGroup({
+        legendText: "Cooking Skill Level",
+        inputName: "cookingSkill",
+        options: cookingSkillOptions,
+        selectedValue: cookingSkillLevel,
+        descriptions: cookingSkillDescriptions,
+      }),
+      createOnboardingChoiceGroup({
+        legendText: "Preferred Cooking Time",
+        inputName: "cookingTime",
+        options: cookingTimeOptions,
+        selectedValue: preferredCookingTime,
+      }),
+    );
+  }
+
+  form.append(groups);
+  actions.className = "onboarding-actions onboarding-step-actions";
+  backButton.className = "onboarding-button onboarding-button-secondary";
+  backButton.type = "button";
+  backButton.dataset.onboardingAction = "back";
+  backButton.textContent = "Back";
+  skipButton.className = "onboarding-button onboarding-button-skip";
+  skipButton.type = "button";
+  skipButton.dataset.onboardingAction = "skip-step";
+  skipButton.textContent = "Skip this step";
+  continueButton.className = "onboarding-button onboarding-button-primary";
+  continueButton.type = "button";
+  continueButton.dataset.onboardingAction =
+    onboardingStep === 3 ? "finish" : "continue";
+  continueButton.textContent = onboardingStep === 3 ? "Finish Setup" : "Continue";
+  actions.append(backButton, skipButton, continueButton);
+  card.append(progress, heading, question, form, actions);
+  screen.append(card);
+  screenContent.classList.remove(
+    "is-fridge-screen",
+    "is-profile-screen",
+    "is-dietary-screen",
+    "is-planner-screen",
+  );
+  screenContent.classList.add("is-onboarding-screen");
+  screenContent.replaceChildren(screen);
+  screenContent.scrollTop = 0;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+function saveOnboardingStep() {
+  if (onboardingStep === 0) {
+    const selected = screenContent.querySelector(
+      'input[name="dietaryPreference"]:checked',
+    );
+    dietaryPreference = selected ? selected.value : null;
+  } else if (onboardingStep === 1) {
+    const selectedAllergies = Array.from(
+      screenContent.querySelectorAll('input[name="foodAllergies"]:checked'),
+      (input) => input.value,
+    );
+    foodAllergies = selectedAllergies.includes("None")
+      ? []
+      : selectedAllergies;
+  } else if (onboardingStep === 2) {
+    dislikedIngredients = Array.from(
+      screenContent.querySelectorAll(
+        'input[name="dislikedIngredients"]:checked',
+      ),
+      (input) => input.value,
+    );
+  } else {
+    const selectedSkill = screenContent.querySelector(
+      'input[name="cookingSkill"]:checked',
+    );
+    const selectedCookingTime = screenContent.querySelector(
+      'input[name="cookingTime"]:checked',
+    );
+    if (selectedSkill) {
+      cookingSkillLevel = selectedSkill.value;
+    }
+    if (selectedCookingTime) {
+      preferredCookingTime = selectedCookingTime.value;
+    }
+  }
+}
+
+function finishOnboarding() {
+  saveOnboardingStep();
+  const screen = createOnboardingScreen();
+  const card = document.createElement("div");
+  const heading = document.createElement("h2");
+  const message = document.createElement("p");
+
+  card.className = "onboarding-card onboarding-success";
+  screen.setAttribute("aria-labelledby", "onboarding-success-title");
+  card.setAttribute("role", "status");
+  heading.id = "onboarding-success-title";
+  heading.textContent = "You're all set!";
+  message.textContent = "Your preferences are ready to personalize your recipes.";
+  card.append(heading, message);
+  screen.append(card);
+  screenContent.replaceChildren(screen);
+  screenContent.scrollTop = 0;
+  window.setTimeout(() => {
+    if (screenContent.querySelector(".onboarding-success")) {
+      showScreen("Home");
+    }
+  }, 900);
+}
+
 function renderScreen(screenName) {
+  screenContent.classList.remove("is-onboarding-screen");
   if (screenName !== "Smart Student Planner") {
     editingActivityId = null;
   }
@@ -2949,6 +3258,41 @@ navigation.addEventListener("click", (event) => {
 });
 
 screenContent.addEventListener("click", (event) => {
+  const onboardingAction = event.target.closest("[data-onboarding-action]");
+  if (onboardingAction) {
+    const action = onboardingAction.dataset.onboardingAction;
+
+    if (action === "start") {
+      onboardingStep = 0;
+      renderOnboardingStep();
+    } else if (action === "skip") {
+      showScreen("Home");
+    } else if (action === "back") {
+      saveOnboardingStep();
+      if (onboardingStep === 0) {
+        renderOnboardingWelcome();
+      } else {
+        onboardingStep -= 1;
+        renderOnboardingStep();
+      }
+    } else if (action === "continue") {
+      saveOnboardingStep();
+      onboardingStep += 1;
+      renderOnboardingStep();
+    } else if (action === "skip-step") {
+      saveOnboardingStep();
+      if (onboardingStep === 3) {
+        finishOnboarding();
+      } else {
+        onboardingStep += 1;
+        renderOnboardingStep();
+      }
+    } else if (action === "finish") {
+      finishOnboarding();
+    }
+    return;
+  }
+
   const userGuideButton = event.target.closest("[data-user-guide]");
   if (userGuideButton) {
     openUserGuide(userGuideButton.dataset.userGuide);
@@ -3000,16 +3344,7 @@ screenContent.addEventListener("click", (event) => {
     }
 
     const normalizedName = normalizeDislikedIngredientName(ingredientName);
-    const predefinedDuplicate = [
-      "Mushrooms",
-      "Olives",
-      "Onions",
-      "Tomatoes",
-      "Broccoli",
-      "Peppers",
-      "Eggplant",
-      "Garlic",
-    ].some(
+    const predefinedDuplicate = dislikedIngredientOptions.some(
       (ingredient) =>
         normalizeDislikedIngredientName(ingredient) === normalizedName,
     );
@@ -3047,17 +3382,9 @@ screenContent.addEventListener("click", (event) => {
     }
 
     const normalizedName = allergyName.toLocaleLowerCase();
-    const isPredefinedDuplicate = [
-      "Milk",
-      "Eggs",
-      "Peanuts",
-      "Tree Nuts",
-      "Fish",
-      "Shellfish",
-      "Wheat",
-      "Soy",
-      "Sesame",
-    ].some((allergy) => allergy.toLocaleLowerCase() === normalizedName);
+    const isPredefinedDuplicate = foodAllergyOptions.some(
+      (allergy) => allergy.toLocaleLowerCase() === normalizedName,
+    );
     const isCustomDuplicate = draftCustomFoodAllergies.some(
       (allergy) => allergy.toLocaleLowerCase() === normalizedName,
     );
@@ -3461,6 +3788,26 @@ screenContent.addEventListener("change", (event) => {
       event.target.value !== "Self-describe";
   }
 
+  if (event.target.matches(".onboarding-screen input")) {
+    if (event.target.name === "foodAllergies") {
+      const allergyInputs = screenContent.querySelectorAll(
+        'input[name="foodAllergies"]',
+      );
+      if (event.target.value === "None" && event.target.checked) {
+        for (const input of allergyInputs) {
+          if (input !== event.target) {
+            input.checked = false;
+          }
+        }
+      } else if (event.target.checked) {
+        screenContent.querySelector(
+          'input[name="foodAllergies"][value="None"]',
+        ).checked = false;
+      }
+    }
+    saveOnboardingStep();
+  }
+
   if (event.target.matches('[data-form="planner-settings"] input')) {
     updateCookingAvailabilitySettings();
   }
@@ -3693,6 +4040,7 @@ window.setTimeout(() => {
       for (const [element, wasInert] of splashInertStates) {
         element.inert = wasInert;
       }
+      renderOnboardingWelcome();
     },
     reducedMotionPreference ? 30 : 340,
   );
