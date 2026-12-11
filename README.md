@@ -6,20 +6,26 @@ FridgeSOS is a student-friendly food management application designed to help uni
 
 ✨ Features
 
-🥬 My Fridge — Add, edit, and organize ingredients while tracking expiration dates.
+🏠 Home Dashboard — See your fridge item count, foods expiring within 3 days, Fridge Emergency reminders, and the Use Me First list.
 
-🚨 Fridge Emergency — Identify ingredients that need to be used soon.
+🥬 My Fridge — Add, edit, and organize foods. Expiration dates are optional; foods without a known date are not marked as urgent.
 
-🍳 Recipe Recommender — Explore personalized recipe suggestions based on available ingredients, preferences, and budget.
+🚨 Fridge Emergency — Identify foods that need to be used soon and find recipes to help rescue them.
+
+🍳 Recipe Recommender — Explore recipe suggestions based on available fridge ingredients, dietary preferences, food allergies, disliked ingredients, and additional ingredient budget.
 
 🔖 Saved Recipes — Bookmark your favorite recipes for easy access.
 
-📅 Smart Student Planner — Enter classes and other activities manually to discover possible cooking times.
+📅 Smart Student Planner — Add classes and activities, then manually select times with the time picker to see possible cooking windows.
 
-🥗 Profile Preferences — Set disliked ingredients and food allergies for personalized recipe recommendations.
+🥗 Profile Preferences — Set dietary preferences, food allergies, disliked ingredients, preferred cooking time, and cooking skill level.
 
-🥬 My Fridge — Add foods with or without an expiration date; unknown dates stay neutral and outside urgency calculations.
+💸 Weekly Budget Predictor — An interactive frontend mockup where you choose a weekly food budget and planned number of meals. It estimates spending using a fixed illustrative value of €3 per meal; this is not a real predictive model and does not use supermarket prices, fridge ingredients, or the Smart Student Planner.
 
-💸 Weekly Budget Predictor (Planned) — Estimate upcoming cooking expenses based on the weekly schedule, available ingredients, and suggested meals.
+👤 First-Time Profile Setup — A guided, four-step setup for dietary preferences, allergies, disliked ingredients, cooking skill, and preferred cooking time. Setup can be skipped, and preferences last for the current page session only.
 
-👤 Personal Profile — Customize dietary preferences, allergies, cooking time, and skill level.
+🏠 Global Home Button — Return to the Home Dashboard from any screen.
+
+❔ Menu Help — View descriptions of the main menu options.
+
+📖 User Guides — Open contextual guides for supported screens and features.
